@@ -23,7 +23,7 @@ export const META = {
   width: 1080,
   height: 1920,
   fps: 120,
-  duration: 36.0,              // Default sweet spot: 32-40s (or user-requested duration)
+  duration: 36.0,              // Default sweet spot: 30-42s (or user-requested duration)
   totalFrames: 4320,           // Math.round(duration * 120)
   bpm: 96.0,                   // Measured by scripts/extract_audio_beats.mjs
   beatPhase: 0.25,             // Measured by scripts/extract_audio_beats.mjs
