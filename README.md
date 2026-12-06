@@ -1,16 +1,16 @@
 <div align="center">
 <br />
   
-# ⚡ VS Code Lyric Studio
+# ⚡ VS Code Lyric Studio FAgent
 
 ### Studio-grade 3D Curved OLED Monitor Kinetic Coding Typography Engine & AI Agent Skill
 
-[![Release](https://img.shields.io/badge/Release-v1.4.0-a78bfa.svg?style=flat-square)](https://github.com/adityaputrabramasta/vscode-lyric-studio/releases)
+[![Release](https://img.shields.io/badge/Release-v1.5.0-a78bfa.svg?style=flat-square)](https://github.com/rexxzyid/vscode-lyric-studio-fagent/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-fbbf24.svg?style=flat-square)](LICENSE)
 [![Render: 1080x1920 @ 120fps](https://img.shields.io/badge/Master-1080×1920%20@%20120fps-ff6b35.svg?style=flat-square)](#-tiktok-hd-60fps-anti-burik-delivery)
 [![TikTok HD: 60fps CFR](https://img.shields.io/badge/TikTok%20HD-60fps%20H.264%20Rec.709-2dd4bf.svg?style=flat-square)](#-tiktok-hd-60fps-anti-burik-delivery)
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-Universal%20SKILL.md-fb7185.svg?style=flat-square)](#-install-as-an-ai-agent-skill)
-[![Quality Gate](https://img.shields.io/badge/Quality%20Gate-Linter%20v2.2-34d399.svg?style=flat-square)](#-quality-gate-v22)
+[![Quality Gate](https://img.shields.io/badge/Quality%20Gate-Linter%20v3.0-34d399.svg?style=flat-square)](#-quality-gate-v30)
 
 <p align="center">
   Turn any song into a razor-sharp <strong>1080×1920 @ 120fps</strong> 3D Curved OLED VS Code kinetic typography video — with idiomatic verbatim TypeScript code, After Effects Graph-Editor 3D camera curves, Copilot ghost text, 3D IntelliSense popups, Live Replace, Terminal Dive endings, and local <strong>TikTok HD 60fps</strong> mastering.
@@ -18,7 +18,7 @@
 
 <br />
 
-<img src="docs/assets/demo.gif" alt="VS Code Lyric Studio Live Animated 3-Panel Demo (Macro Caret, Live Replace, Terminal Dive)" width="100%" />
+<img src="docs/assets/demo.gif" alt="VS Code Lyric Studio FAgent Live Animated 3-Panel Demo (Macro Caret, Live Replace, Terminal Dive)" width="100%" />
 <sub><b>Live 3-Panel Preview:</b> Macro Caret &amp; Ghost Text · Live Replace &amp; Zolly · Terminal Dive &amp; OLED Outro</sub>
 
 <br /><br />
@@ -26,7 +26,7 @@
 <details>
 <summary><b>📸 View 12-Frame Full Contact Sheet (6×2 QA Grid)</b></summary>
 <br />
-<img src="docs/assets/showcase_sheet.jpg" alt="VS Code Lyric Studio 12-frame Contact Sheet" width="100%" />
+<img src="docs/assets/showcase_sheet.jpg" alt="VS Code Lyric Studio FAgent 12-frame Contact Sheet" width="100%" />
 </details>
 
 <br />
@@ -51,7 +51,7 @@
 <p align="center">
   <a href="#-features">Features</a> •
   <a href="#-install-as-an-ai-agent-skill">Agent Skill Install</a> •
-  <a href="#-quality-gate-v22">Quality Gate v2.2</a> •
+  <a href="#-quality-gate-v30">Quality Gate v3.0</a> •
   <a href="#-quick-start-cli">Quick Start</a> •
   <a href="#-scripts-reference">Scripts</a> •
   <a href="#-look--camera-knobs">Look Knobs</a> •
@@ -74,33 +74,65 @@ This repository is both a **universal AI Agent Skill (`SKILL.md`)** and a **self
 
 ---
 
+## 🧪 Free-Tier Parity Contract
+
+Small or cheap models fail on this repo for environmental reasons more than creative ones. The
+repo now ships a short contract, executable checks, and an offline fixture so a free-tier agent
+can finish without holding 40k tokens of prose in context:
+
+- [`AGENTS.md`](AGENTS.md) — the ~120-line operating contract, read first.
+- [`SPEC.md`](SPEC.md) — the single source of truth for every threshold.
+- [`spec/choreography.schema.json`](spec/choreography.schema.json) — structural contract.
+- `fixtures/demo/` — offline lyrics, word timings, choreography, and expected lint report.
+- `scripts/doctor.mjs` — tells the agent exactly which tool is missing.
+- `scripts/scaffold.mjs` — creates a song folder that fails closed until authored.
+- `scripts/demo.mjs` — proves the pipeline offline with no FFmpeg, Whisper, or network.
+
+```bash
+npm ci
+npm run doctor -- --json
+npm run demo
+npm run scaffold -- --song "The 1975 - About You" --duration 36 --out songs/about-you
+npm run validate -- songs/about-you/choreography.js --json
+npm run lint:json -- songs/about-you/choreography.js --lyrics songs/about-you/assets/official_lyrics.txt
+npm run qa -- --input songs/about-you/choreography.js --json
+```
+
+Every lint finding carries `rule`, `severity`, `message`, and `fix`. Fix one rule at a time.
+The linter now checks lyric **order** (not just a bag of words), and rejects camera/impact arrays
+that clone the demo baseline.
+
+---
+
 ## 🧩 Install as an AI Agent Skill
 
 Works with **any AI coding agent or LLM harness** that reads `SKILL.md` — including **OpenCode**, **ChatGPT / Codex CLI**, **Claude Code**, **Antigravity / Gemini CLI**, **Cursor**, **Windsurf**, **Cline / Roo Code**, and **GitHub Copilot**.
 
 | Agent / Platform | Install Command |
 |---|---|
-| **OpenCode** | `git clone https://github.com/adityaputrabramasta/vscode-lyric-studio.git ~/.config/opencode/skills/vscode-lyric-studio` |
-| **ChatGPT / Codex CLI / Universal** | `git clone https://github.com/adityaputrabramasta/vscode-lyric-studio.git ~/.agents/skills/vscode-lyric-studio` |
-| **Claude Code** | `git clone https://github.com/adityaputrabramasta/vscode-lyric-studio.git ~/.claude/skills/vscode-lyric-studio` |
-| **Antigravity / Gemini CLI** | `git clone https://github.com/adityaputrabramasta/vscode-lyric-studio.git ~/.gemini/config/skills/vscode-lyric-studio` |
+| **OpenCode** | `git clone https://github.com/rexxzyid/vscode-lyric-studio-fagent.git ~/.config/opencode/skills/vscode-lyric-studio-fagent` |
+| **ChatGPT / Codex CLI / Universal** | `git clone https://github.com/rexxzyid/vscode-lyric-studio-fagent.git ~/.agents/skills/vscode-lyric-studio-fagent` |
+| **Claude Code** | `git clone https://github.com/rexxzyid/vscode-lyric-studio-fagent.git ~/.claude/skills/vscode-lyric-studio-fagent` |
+| **Antigravity / Gemini CLI** | `git clone https://github.com/rexxzyid/vscode-lyric-studio-fagent.git ~/.gemini/config/skills/vscode-lyric-studio-fagent` |
 | **Cursor / Windsurf / Cline** | Clone into your workspace `.cursor/skills/` or attach [`SKILL.md`](SKILL.md) directly as project rules |
 
 Once installed, simply prompt your agent:
 
 > *"Create a 45-second VS Code kinetic typography video for The 1975 - About You"*
 
-Your agent reads [`SKILL.md`](SKILL.md) and [`references/production-lessons.md`](references/production-lessons.md), fetches audio + official lyrics, runs Whisper alignment, passes Quality Gate v2.2, audits a 12-frame contact sheet, and renders both 120fps FHD and TikTok HD 60fps masters autonomously.
+Your agent reads [`SKILL.md`](SKILL.md) and [`references/production-lessons.md`](references/production-lessons.md), fetches audio + official lyrics, runs Whisper alignment, passes Quality Gate v3.0, audits a 12-frame contact sheet, and renders both 120fps FHD and TikTok HD 60fps masters autonomously.
 
 ---
 
-## 🛡 Quality Gate v2.2
+## 🛡 Quality Gate v3.0
 
 Unlike typical prompt-only skills where lightweight models cut corners, `scripts/lint_choreography.mjs` enforces deterministic engineering checks in **0.1s** before a single frame is rendered:
 
-- **Verbatim Left-to-Right Fidelity (`--lyrics`)** — Rejects invented unsung verbs (`.decline()`, `.refuse()`, `.resolve()`), paraphrasing, 3-token sentence compression, and stretched 1–2 char tokens (`> 0.70s`).
+- **Verbatim Left-to-Right Fidelity (`--lyrics`)** — Rejects invented unsung verbs (`.decline()`, `.refuse()`, `.resolve()`), paraphrasing, reordered words (measured by longest common subsequence), 3-token sentence compression, and stretched 1–2 char tokens (`> 0.70s`).
 - **Realistic Idiomatic Code Grammar** — Blocks fake dot-chain sentences (`a.b.c.d`), enforces `camelCase` methods, Prettier-clean comma spacing, balanced `{ }` indentation, and real TS control flow (`if`, `while`, `const`, `await`, `return`).
 - **Zero Slop Visuals & Camera** — Blocks karaoke `l("...")` loops, monotone `< 5`-color syntax, missing `hero` OLED bloom, clipped `autocomplete` popups without camera pullback (`dist >= 325`), copy-pasted/robotic `CAMERA_SHOTS`, and flat `IMPACT_TIMES`.
+- **Template-Clone Detection** — Compares camera and impact times against the offline baseline and fails when 75% or more of the timing is cloned.
+- **Machine-Readable Findings** — `--json` emits `rule`, `severity`, `message`, and `fix` for every finding. `--strict` promotes warnings to failures. `--demo` is only for the bundled fixture.
 
 ---
 
@@ -108,11 +140,13 @@ Unlike typical prompt-only skills where lightweight models cut corners, `scripts
 
 ```mermaid
 flowchart LR
-    A["🎵 Audio & Lyrics\nyt-dlp + LRCLIB + Whisper --prompt"] --> B["🎬 Choreography\nchoreography.js"]
-    B --> C["🛡 Quality Gate v2.2\nlint_choreography.mjs --lyrics"]
-    C -->|0 Errors| D["👁 Visual QA\n12-Frame Contact Sheet"]
-    D -->|Verified| E["🎥 120fps Master\nPlaywright + WebGL2 + FFmpeg"]
-    E --> F["📱 TikTok HD 60fps\ntmix 2:1 + H.264 L4.2 + Rec.709"]
+    A["🧪 Doctor\nnpm run doctor"] --> B["📦 Scaffold\nnpm run scaffold"]
+    B --> C["🎵 Audio & Lyrics\nyt-dlp + LRCLIB + Whisper --prompt"]
+    C --> D["🎬 Choreography\nchoreography.js"]
+    D --> E["🛡 Quality Gate v3.0\nlint_choreography.mjs --lyrics"]
+    E -->|0 Errors| F["👁 QA\nqa.mjs --json"]
+    F -->|Verified| G["🎥 120fps Master\nPlaywright + WebGL2 + FFmpeg"]
+    G --> H["📱 TikTok HD 60fps\ntmix 2:1 + H.264 L4.2 + Rec.709"]
 ```
 
 ---
@@ -126,24 +160,32 @@ flowchart LR
 # macOS (Homebrew)
 brew install node ffmpeg yt-dlp
 
-# Install Playwright Chromium (or point CHROME= to your system Google Chrome)
-npm install -g playwright && npx playwright install chromium
+# Install the pinned Playwright package and browser
+npm ci
+npx playwright install chromium
 
 # Optional (recommended): word-level vocal alignment
-pip3 install faster-whisper
+python3 -m pip install -r requirements.txt
+```
+
+Verify the environment before doing anything else:
+
+```bash
+npm run doctor -- --json
+npm run demo
 ```
 
 ### 1. Clone & Scaffold a Song Project
 ```bash
-git clone https://github.com/adityaputrabramasta/vscode-lyric-studio.git
-cd vscode-lyric-studio
+git clone https://github.com/rexxzyid/vscode-lyric-studio-fagent.git
+cd vscode-lyric-studio-fagent
 
-mkdir -p my-song/assets my-song/preview
-cp templates/engine.js templates/index.html templates/server.mjs my-song/
-cp templates/choreography.template.js my-song/choreography.js
-cp templates/assets/CascadiaCode.ttf my-song/assets/
-cp scripts/render_120fps.mjs scripts/tiktok_prep.mjs my-song/
+npm run scaffold -- --song "The 1975 - About You" --duration 36 --out my-song
 ```
+
+The scaffold copies the engine, preview host, server, palette, and `progress.json`, then leaves
+`LINES` empty on purpose. Authoring the choreography is the creative step; the scaffold only
+removes setup friction.
 
 ### 2. Get Audio, Fetch Official Lyrics & Align Word Timings
 ```bash
@@ -175,12 +217,16 @@ python3 scripts/transcribe_lyrics.py my-song/assets/edit.wav medium \
   --json my-song/assets/word_timings.json
 ```
 
-### 3. Author `choreography.js` & Pass Quality Gate v2.2
-Edit `my-song/choreography.js` using `my-song/assets/word_timings.json` and `edit_envelopes.json`, then verify with the 0.1s linter:
+### 3. Author `choreography.js` & Pass Quality Gate v3.0
+Edit `my-song/choreography.js` using `my-song/assets/word_timings.json` and `edit_envelopes.json`, then verify with the deterministic linter:
 ```bash
-node scripts/lint_choreography.mjs my-song/choreography.js --lyrics my-song/assets/official_lyrics.txt
-# ✅ ALL QUALITY GATES PASSED!
+node scripts/validate-schema.mjs my-song/choreography.js --json
+node scripts/lint_choreography.mjs my-song/choreography.js --lyrics my-song/assets/official_lyrics.txt --json
+node scripts/qa.mjs --input my-song/choreography.js --json
 ```
+
+Each lint finding has a stable `rule` and a `fix`. Fix one rule at a time. A real song must pass
+`--lyrics`; `--demo` is reserved for `fixtures/demo/`.
 
 ### 4. Instant Browser Preview (Check Animation Before Rendering)
 ```bash
@@ -221,11 +267,17 @@ All FFmpeg/audio/QA Node scripts require **zero extra npm dependencies**.
 
 | Script | Purpose |
 |---|---|
+| [`scripts/doctor.mjs`](scripts/doctor.mjs) | Reports Node, FFmpeg, Python, Whisper, Playwright, and `yt-dlp` readiness; `--json` for agents |
+| [`scripts/scaffold.mjs`](scripts/scaffold.mjs) | Creates a per-song folder, palette, and `progress.json`; intentionally leaves `LINES` empty |
+| [`scripts/demo.mjs`](scripts/demo.mjs) | Offline end-to-end proof: schema, lint, QA, expected report |
+| [`scripts/validate-schema.mjs`](scripts/validate-schema.mjs) | Validates a choreography against `spec/choreography.schema.json` |
 | [`scripts/fetch_lyrics.mjs`](scripts/fetch_lyrics.mjs) | Fetches synced & plain lyrics from LRCLIB (free, no API key) |
 | [`scripts/extract_audio_beats.mjs`](scripts/extract_audio_beats.mjs) | Slices audio climax, detects BPM + beat phase, outputs 120Hz `edit_envelopes.json` |
 | [`scripts/transcribe_lyrics.py`](scripts/transcribe_lyrics.py) | Guided word-level alignment via `faster-whisper` (`medium`, `--prompt`, silence clamp, `--json`) |
 | [`scripts/audio_envelopes.py`](scripts/audio_envelopes.py) | Alternative NumPy/SciPy envelope, BPM, and vocal onset extractor |
-| [`scripts/lint_choreography.mjs`](scripts/lint_choreography.mjs) | 0.1s v2.2 quality gate enforcing verbatim sync, realistic TS grammar, hero bloom & organic cameras |
+| [`scripts/lint_choreography.mjs`](scripts/lint_choreography.mjs) | v3.0 quality gate with rule IDs, JSON output, order-aware lyrics, and template-clone detection |
+| [`scripts/qa.mjs`](scripts/qa.mjs) | Static structural QA plus optional headless pixel metrics |
+| [`scripts/engine-map.mjs`](scripts/engine-map.mjs) | Prints `engine.js` symbols so agents can navigate without reading 2.3k lines |
 | [`scripts/render_120fps.mjs`](scripts/render_120fps.mjs) | Deterministic `1080×1920 @ 120fps` Playwright + FFmpeg master renderer |
 | [`scripts/tiktok_prep.mjs`](scripts/tiktok_prep.mjs) | 100% local TikTok HD 60fps converter (`tmix` 2:1 shutter blend, H.264 High L4.2, Rec.709, FastStart) |
 
@@ -273,15 +325,22 @@ Deep-dive production docs included in [`references/`](references/):
 ## 📂 Repository Structure
 
 ```text
-vscode-lyric-studio/
+vscode-lyric-studio-fagent/
+├── AGENTS.md                       # Short free-tier operating contract (read first)
+├── SPEC.md                         # Single source of truth for every threshold
 ├── SKILL.md                        # Universal AI Agent Skill entry point
+├── package.json                    # Pinned tooling, scripts, Node >= 20
+├── requirements.txt                # Python lyric alignment dependencies
+├── spec/choreography.schema.json   # Structural contract for choreography modules
+├── fixtures/demo/                  # Offline lyrics, timings, choreography, expected report
+├── test/                           # node:test regression coverage
 ├── templates/                      # Portable WebGL2/Three.js studio kit
 │   ├── engine.js                   # Curved OLED VS Code renderer & Graph-Editor camera
-│   ├── choreography.template.js    # Backburner-grade starter choreography (passes Gate v2.2)
+│   ├── choreography.template.js    # Backburner-grade starter choreography (passes Gate v3.0)
 │   ├── index.html                  # Studio viewport host
 │   ├── server.mjs                  # Zero-dep local preview server
 │   └── assets/CascadiaCode.ttf     # Bundled coding typeface
-├── scripts/                        # End-to-end audio, lyrics, linting & 120fps/60fps render tools
+├── scripts/                        # Doctor, scaffold, schema, lint, QA, render, TikTok
 ├── references/                     # 5 deep technical manuals & doctrines
 └── docs/assets/                    # Live animated demo, social preview & showcase renders
 ```
@@ -298,5 +357,5 @@ Released under the [MIT License](LICENSE).
 
 <div align="center">
   <br />
-  <sub>Created by <a href="https://github.com/adityaputrabramasta">@adityaputrabramasta</a> · If this studio saved you hours in After Effects, consider giving the repo a ⭐</sub>
+  <sub>Original studio by <a href="https://github.com/adityaputrabramasta">@adityaputrabramasta</a> · Free-tier parity fork maintained by <a href="https://github.com/rexxzyid">@rexxzyid</a> · MIT licensed</sub>
 </div>

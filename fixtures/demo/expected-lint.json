@@ -1,0 +1,21 @@
+{
+  "version": "3.0.0",
+  "summary": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "heroTokens": 11,
+    "bodyLines": 8,
+    "cameraShots": 23
+  },
+  "metrics": {
+    "novelty": null,
+    "lyrics": {
+      "lyricWords": 26,
+      "codeWords": 26,
+      "setCoverage": 1,
+      "orderCoverage": 1,
+      "uniqueCodeWords": 25
+    }
+  }
+}

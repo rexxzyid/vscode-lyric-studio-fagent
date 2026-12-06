@@ -1,52 +1,94 @@
 #!/usr/bin/env node
-// Deterministic Choreography Quality Gate Linter v2.2 for VS Code Lyric Studio
-// Blocks timing bugs, flat/robotic cameras, copy-pasted camera/impact arrays, karaoke l("...") spam,
-// paraphrased/reordered lyrics, unrealistic dot-chain sentences (a.b.c.d), missing comma spacing,
-// broken indentation, missing real TS control flow, 3-token compression, stretched short tokens,
-// clipped IntelliSense popups, missing hero bloom, and fake micro-UI quotas.
-// Usage:
-//   node scripts/lint_choreography.mjs <path/to/choreography.js> [--lyrics <word_timings.json|lyrics.txt>]
-import fs from 'fs';
-import path from 'path';
-import { pathToFileURL } from 'url';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const args = process.argv.slice(2);
-const arg = args.find(a => !a.startsWith('--'));
-const lyricsFlagIdx = args.indexOf('--lyrics');
-const lyricsPath = lyricsFlagIdx >= 0 ? args[lyricsFlagIdx + 1] : null;
+const VERSION = '3.0.0';
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const GLUE = new Set(['const', 'let', 'var', 'if', 'else', 'while', 'for', 'return', 'await', 'async', 'function', 'new', 'try', 'catch', 'throw', 'export', 'echo', 'ask', 'true', 'false', 'null', 'void', 'undefined']);
+const SEMANTIC_COLORS = new Set(['kw', 'fn', 'obj', 'orange', 'danger', 'teal', 'strGold', 'strGreen', 'backing', 'comment']);
+const MIN = {
+  hero: 8,
+  snapIn: 2,
+  ghostText: 2,
+  selectAt: 4,
+  tooltip: 2,
+  autocomplete: 1,
+  liveReplace: 1,
+  badge: 1,
+  lyricCoverage: 0.65,
+  cameraMacroMax: 280,
+  lineChars: 42,
+  impactVariety: 3,
+  novelty: 0.75,
+};
 
-if (!arg) {
-  console.error('Usage: node scripts/lint_choreography.mjs <path/to/choreography.js> [--lyrics <word_timings.json|lyrics.txt>]');
+const argv = process.argv.slice(2);
+const flag = (name) => argv.includes(name);
+const valueOf = (name) => {
+  const i = argv.indexOf(name);
+  return i >= 0 ? argv[i + 1] : null;
+};
+const target = argv.find((a) => !a.startsWith('--')) || null;
+const asJson = flag('--json');
+const demoMode = flag('--demo');
+const strict = flag('--strict');
+const noNovelty = flag('--no-novelty');
+const lyricsPath = valueOf('--lyrics');
+const baselinePath = valueOf('--baseline');
+
+if (!target) {
+  console.error('Usage: node scripts/lint_choreography.mjs <choreography.js> [--lyrics <file>] [--json] [--strict] [--demo] [--no-novelty] [--baseline <choreography.js>]');
   process.exit(2);
 }
 
-const fullPath = path.resolve(arg);
+const fullPath = path.resolve(target);
+if (!fs.existsSync(fullPath)) {
+  console.error(`File not found: ${fullPath}`);
+  process.exit(2);
+}
+
 const rawSource = fs.readFileSync(fullPath, 'utf8');
-const mod = await import(pathToFileURL(fullPath).href);
-const {
-  META,
-  LINES = [],
-  CAMERA_SHOTS = [],
-  IMPACT_TIMES = [],
-  TERMINAL_LOGS = [],
-  ERROR_GLITCH_WINDOWS = [],
-} = mod;
+let mod;
+try {
+  mod = await import(pathToFileURL(fullPath).href);
+} catch (err) {
+  const payload = {
+    version: VERSION,
+    file: path.basename(fullPath),
+    ok: false,
+    errorCount: 1,
+    warningCount: 0,
+    findings: [{ rule: 'MODULE_IMPORT_FAILED', severity: 'error', message: String(err?.message || err), fix: 'Fix the syntax error, then re-run the linter.' }],
+    metrics: {},
+  };
+  console.log(asJson ? JSON.stringify(payload, null, 2) : `Import failed: ${payload.findings[0].message}`);
+  process.exit(1);
+}
 
-const errors = [];
-const warnings = [];
+const { META, LINES = [], CAMERA_SHOTS = [], IMPACT_TIMES = [], TERMINAL_LOGS = [], ERROR_GLITCH_WINDOWS = [] } = mod;
+const findings = [];
+const add = (rule, severity, message, fix, extra = {}) => findings.push({ rule, severity, message, fix, ...extra });
 
-// 1. Duration & basic META checks
-if (!META) errors.push('Missing META export.');
+const normWord = (w) => String(w).toLowerCase().replace(/[^a-z0-9']/g, '').replace(/'/g, '');
+const splitWords = (text) => String(text)
+  .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+  .toLowerCase()
+  .replace(/[^a-z0-9'\s]/g, ' ')
+  .split(/\s+/)
+  .map(normWord)
+  .filter((w) => w.length >= 3 && !GLUE.has(w));
+
 const dur = Number(META?.duration || 0);
-if (dur > 45) warnings.push(`Duration is ${dur}s (> 45s). Default TikTok sweet spot is 30-40s.`);
-if (!META?.caretFlare) warnings.push('META.caretFlare is not true (misses warm gold caret glow).');
+if (!META) add('META_MISSING', 'error', 'Missing META export.', 'Export a META object with title, artist, duration, fps, and totalFrames.');
+if (META && !(dur >= 5 && dur <= 90)) add('DURATION_INVALID', 'error', `META.duration=${dur} is outside 5-90s.`, 'Set META.duration to the real clip length in seconds.');
+else if (dur > 45) add('DURATION_LONG', 'warning', `Duration is ${dur}s (> 45s). TikTok sweet spot is 30-42s.`, 'Trim the clip or accept a longer edit deliberately.');
+else if (dur > 0 && dur < 20) add('DURATION_SHORT', 'warning', `Duration is ${dur}s (< 20s).`, 'Use at least 20s unless the brief asks for a shorter cut.');
+if (META && !META.caretFlare) add('CARET_FLARE_MISSING', 'warning', 'META.caretFlare is not true.', 'Set caretFlare: true for the warm gold caret glow.');
 
-// 2. Line timing, overlap, dead-gap, length, syntax richness, word granularity, hero bloom & micro-UI
 let prevLine = null;
 let ghostCount = 0, selectCount = 0, tooltipCount = 0, acCount = 0, lrCount = 0, badgeCount = 0;
 let heroCount = 0, snapInCount = 0;
-
-const SEMANTIC_COLORS = new Set(['kw', 'fn', 'obj', 'orange', 'danger', 'teal', 'strGold', 'strGreen', 'backing', 'comment']);
 const nonBlankLines = [];
 const bodySemanticColors = new Set();
 const bodyCursorColors = new Set();
@@ -59,9 +101,8 @@ let shortSelectCount = 0;
 let compressedCodeLines = 0;
 let totalCodeTokens = 0;
 let codeBodyLineCount = 0;
-let stretchedShortTokens = [];
-
-const allHeroAndStartTimes = [];
+const stretchedShortTokens = [];
+const heroAndStartTimes = [];
 
 for (let i = 0; i < LINES.length; i++) {
   const ln = LINES[i];
@@ -70,10 +111,10 @@ for (let i = 0; i < LINES.length; i++) {
     continue;
   }
 
-  const tStart = Math.min(...ln.tokens.map(tk => tk.t0));
-  const tEnd = Math.max(...ln.tokens.map(tk => tk.t1));
-  const textLen = (ln.indent || 0) + ln.tokens.reduce((s, tk) => s + (tk.text || '').length, 0);
-  const fullText = ln.tokens.map(tk => tk.text || '').join('').trim();
+  const tStart = Math.min(...ln.tokens.map((tk) => Number(tk.t0) || 0));
+  const tEnd = Math.max(...ln.tokens.map((tk) => Number(tk.t1) || 0));
+  const textLen = (ln.indent || 0) + ln.tokens.reduce((s, tk) => s + String(tk.text || '').length, 0);
+  const fullText = ln.tokens.map((tk) => tk.text || '').join('').trim();
   const isStructuralBrace = /^[\}\)\];,\s]+(\/\/.*)?$/.test(fullText);
   const isCommentOnly = /^\/\//.test(fullText);
   const isHeaderLine = i === 0 && /function\s+/.test(fullText);
@@ -81,27 +122,24 @@ for (let i = 0; i < LINES.length; i++) {
 
   nonBlankLines.push({ ln, tStart, tEnd, textLen, fullText, isBodyLyric, isCommentOnly });
 
-  if (textLen > 42) {
-    errors.push(`Line ${ln.num}: length ${textLen} > 42 chars (will collide with Minimap divider).`);
+  if (textLen > MIN.lineChars) {
+    add('LINE_TOO_LONG', 'error', `Line ${ln.num}: ${textLen} chars (> ${MIN.lineChars}).`, 'Shorten the line; it will collide with the Minimap divider.', { line: ln.num });
   }
 
-  // Overlap check with previous non-blank line
   if (prevLine && prevLine.tEnd > tStart + 0.12) {
-    errors.push(`OVERLAP: Line ${prevLine.num} ends at ${prevLine.tEnd.toFixed(2)}s AFTER Line ${ln.num} starts at ${tStart.toFixed(2)}s! Camera will jump away while Line ${prevLine.num} is still typing.`);
+    add('LINE_OVERLAP', 'error', `Line ${prevLine.num} ends at ${prevLine.tEnd.toFixed(2)}s after Line ${ln.num} starts at ${tStart.toFixed(2)}s.`, 'Retime so the camera leaves only after the previous line finishes.', { line: ln.num });
   }
 
-  // Internal dead gap check (> 2.5s silence inside a single line without liveReplace)
   for (let j = 1; j < ln.tokens.length; j++) {
-    const gap = ln.tokens[j].t0 - ln.tokens[j - 1].t1;
+    const gap = Number(ln.tokens[j].t0) - Number(ln.tokens[j - 1].t1);
     if (gap > 2.5 && !ln.liveReplace) {
-      errors.push(`DEAD GAP on Line ${ln.num}: ${gap.toFixed(2)}s pause between "${ln.tokens[j - 1].text}" (${ln.tokens[j - 1].t1}s) and "${ln.tokens[j].text}" (${ln.tokens[j].t0}s). Split into separate lines or tighten timing.`);
+      add('DEAD_GAP', 'error', `Line ${ln.num}: ${gap.toFixed(2)}s silent gap inside one line.`, 'Split into a blank stanza line or tighten the word timings.', { line: ln.num });
     }
   }
 
-  // Syntax richness, token granularity, & anti-karaoke metrics on body lyric lines
   if (isBodyLyric) {
-    allHeroAndStartTimes.push(tStart);
-    if (ln.cursorColor) bodyCursorColors.add(ln.cursorColor.toLowerCase());
+    heroAndStartTimes.push(tStart);
+    if (ln.cursorColor) bodyCursorColors.add(String(ln.cursorColor).toLowerCase());
     bodyIndents.add(ln.indent || 0);
 
     if (!isCommentOnly) {
@@ -110,146 +148,132 @@ for (let i = 0; i < LINES.length; i++) {
       if (ln.tokens.length <= 3) compressedCodeLines++;
     }
 
-    const firstTokText = (ln.tokens[0]?.text || '').trim();
-    if (firstTokText) {
-      bodyFirstTokens.set(firstTokText, (bodyFirstTokens.get(firstTokText) || 0) + 1);
-    }
+    const firstTokText = String(ln.tokens[0]?.text || '').trim();
+    if (firstTokText) bodyFirstTokens.set(firstTokText, (bodyFirstTokens.get(firstTokText) || 0) + 1);
 
     let nonStringSemTokens = 0;
     for (const tk of ln.tokens) {
-      const cleanTxt = (tk.text || '').trim();
-      const durTok = tk.t1 - tk.t0;
-      // Detect stretched 1-2 char tokens (e.g. "i" taking 0.90s while 3 words are sung)
+      const cleanTxt = String(tk.text || '').trim();
+      const durTok = Number(tk.t1) - Number(tk.t0);
       if (!isCommentOnly && /^[a-zA-Z]{1,2}$/.test(cleanTxt) && durTok > 0.70) {
         stretchedShortTokens.push(`Line ${ln.num} "${cleanTxt}" (${durTok.toFixed(2)}s)`);
       }
-
       if (SEMANTIC_COLORS.has(tk.color)) {
         bodySemanticColors.add(tk.color);
-        if (tk.color !== 'strGold' && tk.color !== 'strGreen' && tk.color !== 'backing' && tk.color !== 'comment') {
-          if ((tk.text || '').replace(/[^a-zA-Z0-9_]/g, '').length >= 2) {
-            nonStringSemTokens++;
-          }
+        if (!['strGold', 'strGreen', 'backing', 'comment'].includes(tk.color)) {
+          if (cleanTxt.replace(/[^a-zA-Z0-9_]/g, '').length >= 2) nonStringSemTokens++;
         }
       }
     }
-    if (nonStringSemTokens === 0 && !isCommentOnly) {
-      stringOnlyBodyLines++;
-    }
+    if (nonStringSemTokens === 0 && !isCommentOnly) stringOnlyBodyLines++;
   }
 
-  // Hero bloom & snapIn tracking
   for (const tk of ln.tokens) {
-    if (tk.hero != null && tk.hero >= 1.15) {
+    if (tk.hero != null && Number(tk.hero) >= 1.15) {
       heroCount++;
       heroValues.add(Number(tk.hero).toFixed(2));
-      allHeroAndStartTimes.push(tk.t0);
+      heroAndStartTimes.push(Number(tk.t0));
     }
     if (tk.snapIn) snapInCount++;
     if (tk.selectAt != null) {
       selectCount++;
-      if (tk.selectUntil != null && (tk.selectUntil - tk.selectAt) < 0.55) {
-        shortSelectCount++;
-      }
+      if (tk.selectUntil != null && Number(tk.selectUntil) - Number(tk.selectAt) < 0.55) shortSelectCount++;
     }
   }
 
-  // Micro-UI craft validation
-  if (ln.squiggle && ln.squiggle.tStart < tStart + 0.2) {
-    warnings.push(`Line ${ln.num}: squiggle.tStart (${ln.squiggle.tStart}s) is very early.`);
+  if (ln.squiggle && Number(ln.squiggle.tStart) < tStart + 0.2) {
+    add('EARLY_SQUIGGLE', 'warning', `Line ${ln.num}: squiggle.tStart=${ln.squiggle.tStart}s fires almost at line start.`, 'Let the token appear before the squiggle.', { line: ln.num });
   }
   if (ln.badge) {
     badgeCount++;
-    if (ln.badge.tStart < tEnd - 1.5 && ln.tokens.length > 2) {
-      errors.push(`EARLY BADGE on Line ${ln.num}: badge.tStart=${ln.badge.tStart}s fires while tokens are still untyped (line ends at ${tEnd.toFixed(2)}s).`);
+    if (Number(ln.badge.tStart) < tEnd - 1.5 && ln.tokens.length > 2) {
+      add('EARLY_BADGE', 'error', `Line ${ln.num}: badge.tStart=${ln.badge.tStart}s fires before the line finishes at ${tEnd.toFixed(2)}s.`, 'Move the Error Lens badge after the last token lands.', { line: ln.num });
     }
   }
   if (ln.ghostText) {
     ghostCount++;
     const gt = ln.ghostText;
-    if (!gt.text || gt.text.trim().length < 4) {
-      errors.push(`WEAK GHOST TEXT on Line ${ln.num}: ghostText.text="${gt.text || ''}" is too short (< 4 chars). Complete a meaningful phrase tail (e.g. '"fast learner");').`);
+    if (!gt.text || String(gt.text).trim().length < 4) {
+      add('WEAK_GHOST_TEXT', 'error', `Line ${ln.num}: ghostText "${gt.text || ''}" is shorter than 4 chars.`, 'Complete a meaningful phrase tail, e.g. \'"fast learner");\'.', { line: ln.num });
     }
-    if ((gt.tAccept - gt.tGhostStart) < 0.25) {
-      errors.push(`BLINKING GHOST TEXT on Line ${ln.num}: visible for only ${(gt.tAccept - gt.tGhostStart).toFixed(2)}s (< 0.25s). Hold >= 0.35s before [Tab] accept.`);
+    if (Number(gt.tAccept) - Number(gt.tGhostStart) < 0.25) {
+      add('BLINKING_GHOST_TEXT', 'error', `Line ${ln.num}: ghost text is visible for < 0.25s.`, 'Hold ghost text at least 0.35s before [Tab] accept.', { line: ln.num });
     }
   }
   if (ln.tooltip) {
     tooltipCount++;
     const tt = ln.tooltip;
-    if ((tt.t1 - tt.t0) < 1.0) {
-      errors.push(`BLINKING TOOLTIP on Line ${ln.num}: duration ${(tt.t1 - tt.t0).toFixed(2)}s (< 1.0s). Hold hover tooltips >= 1.2s so viewers can read them.`);
+    if (Number(tt.t1) - Number(tt.t0) < 1.0) {
+      add('BLINKING_TOOLTIP', 'error', `Line ${ln.num}: tooltip duration is < 1.0s.`, 'Hold hover tooltips at least 1.2s.', { line: ln.num });
     }
   }
   if (ln.autocomplete) {
     acCount++;
     const ac = ln.autocomplete;
-    if ((ac.anchorChar || 0) > 24) {
-      errors.push(`CLIPPED AUTOCOMPLETE on Line ${ln.num}: anchorChar=${ac.anchorChar} (> 24) will clip off the right edge.`);
+    if (Number(ac.anchorChar || 0) > 24) {
+      add('CLIPPED_AUTOCOMPLETE', 'error', `Line ${ln.num}: anchorChar=${ac.anchorChar} (> 24) clips off the right edge.`, 'Move the anchor left to 24 or less.', { line: ln.num });
     }
     if (!Array.isArray(ac.items) || ac.items.length < 3) {
-      errors.push(`SPARSE AUTOCOMPLETE on Line ${ln.num}: need >= 3 rich IntelliSense items ({ kind, color, label, sig }).`);
+      add('SPARSE_AUTOCOMPLETE', 'error', `Line ${ln.num}: IntelliSense has fewer than 3 items.`, 'Add at least 3 items with kind, color, label, and sig.', { line: ln.num });
     }
-    const hasAcPullback = CAMERA_SHOTS.some(
-      s => s.t >= ac.tOpen - 0.8 && s.t <= ac.tAccept + 0.35 && s.dist >= 325 && s.panBiasY <= -18
-    );
+    const hasAcPullback = CAMERA_SHOTS.some((s) => s.t >= ac.tOpen - 0.8 && s.t <= ac.tAccept + 0.35 && s.dist >= 325 && Number(s.panBiasY) <= -18);
     if (!hasAcPullback) {
-      errors.push(`CLIPPED AUTOCOMPLETE CAMERA on Line ${ln.num} (${ac.tOpen}s-${ac.tAccept}s): No camera shot pulls back to dist 340-390 & panBiasY -28..-40 during IntelliSense! Close macro shots (dist < 280) chop the dropdown off-screen.`);
+      add('AUTOCOMPLETE_CAMERA', 'error', `Line ${ln.num}: no camera pullback (dist >= 325, panBiasY <= -18) during IntelliSense.`, 'Add a shot at dist 340-390 with panBiasY -28..-40 while the dropdown is open.', { line: ln.num });
     }
   }
   if (ln.liveReplace) {
     lrCount++;
     const lr = ln.liveReplace;
-    if (!lr.oldText || lr.oldText.trim().length < 3) {
-      errors.push(`WEAK LIVE REPLACE on Line ${ln.num}: oldText="${lr.oldText || ''}" (< 3 chars). Use a real contrasting word/string (e.g. '"fine"' -> '"alive"', '"nothing"' -> '"you"').`);
+    if (!lr.oldText || String(lr.oldText).trim().length < 3) {
+      add('WEAK_LIVE_REPLACE', 'error', `Line ${ln.num}: liveReplace.oldText is shorter than 3 chars.`, 'Use a real contrasting word, e.g. "fine" -> "alive".', { line: ln.num });
     }
-    allHeroAndStartTimes.push(lr.tReplaceAt);
+    heroAndStartTimes.push(Number(lr.tReplaceAt));
   }
 
   prevLine = { num: ln.num, tStart, tEnd };
 }
 
-// 3. Anti-Karaoke, Token Granularity & Verbatim Lyric Fidelity Gates
-const bodyLines = nonBlankLines.filter(x => x.isBodyLyric);
+const bodyLines = nonBlankLines.filter((x) => x.isBodyLyric);
 const avgTokensPerCodeLine = codeBodyLineCount > 0 ? totalCodeTokens / codeBodyLineCount : 0;
+
+if (bodyLines.length < 4) {
+  add('TOO_FEW_LINES', 'error', `Only ${bodyLines.length} lyric body lines.`, 'Author at least 4 sung lines with real TypeScript structure.');
+}
 
 if (bodyLines.length >= 4) {
   if (bodySemanticColors.size < 5) {
-    errors.push(`MONOTONE SYNTAX: Only ${bodySemanticColors.size} semantic syntax colors used across lyric lines ([${[...bodySemanticColors].join(', ')}]). Need >= 5 vivid classes (kw, fn, obj, orange, danger, teal, strGold, strGreen) — write expressive TypeScript code, NOT repetitive string wrappers!`);
+    add('MONOTONE_SYNTAX', 'error', `Only ${bodySemanticColors.size} semantic syntax colors: [${[...bodySemanticColors].join(', ')}].`, 'Use at least 5 of kw, fn, obj, orange, danger, teal, strGold, strGreen.');
   }
-
   for (const [tokText, count] of bodyFirstTokens.entries()) {
     const ratio = count / bodyLines.length;
     if (ratio >= 0.55 && count >= 4) {
-      errors.push(`REPETITIVE WRAPPER SPAM: ${count}/${bodyLines.length} lines (${Math.round(ratio * 100)}%) start with identical token "${tokText}". Hand-author varied TypeScript statements instead of wrapping lyrics in ${tokText}...)!`);
+      add('REPETITIVE_WRAPPER', 'error', `${count}/${bodyLines.length} lines start with "${tokText}".`, 'Hand-author varied TypeScript statements instead of one wrapper.');
     }
   }
-
   if (stringOnlyBodyLines / bodyLines.length >= 0.55) {
-    errors.push(`KARAOKE STRING SPAM: ${stringOnlyBodyLines}/${bodyLines.length} lyric lines have no real identifiers/keywords (only strings + 1-letter wrapper). Turn actual sung words left-to-right into TS keywords, objects, and methods (e.g. i.dont.wanna("tiptoe"), maybe.i.blame(my.mother)).`);
+    add('KARAOKE_STRING_SPAM', 'error', `${stringOnlyBodyLines}/${bodyLines.length} lines are string-only.`, 'Turn sung words into identifiers, keywords, and methods, not quoted strings only.');
   }
-
-  if (codeBodyLineCount >= 5 && (avgTokensPerCodeLine < 4.2 || compressedCodeLines / codeBodyLineCount >= 0.55)) {
-    errors.push(`COARSE WORD SYNC (3-token compression): avg ${avgTokensPerCodeLine.toFixed(1)} tokens/line (${compressedCodeLines}/${codeBodyLineCount} lines have <= 3 tokens). Split each sung word/syllable group into its own token (5-8 tokens/line) synced strictly left-to-right to Whisper word timestamps!`);
+  if (codeBodyLineCount >= 5 && avgTokensPerCodeLine < 4.2) {
+    add('COARSE_WORD_SYNC', 'error', `Average ${avgTokensPerCodeLine.toFixed(1)} tokens/line (< 4.2).`, 'Split each sung word or syllable group into its own token (target 5-8).');
+  } else if (codeBodyLineCount >= 5 && avgTokensPerCodeLine < 5) {
+    add('COARSE_WORD_SYNC', 'warning', `Average ${avgTokensPerCodeLine.toFixed(1)} tokens/line (< 5).`, 'Target 5-8 tokens per line so word sync reads clearly.');
   }
-
+  if (codeBodyLineCount >= 5 && compressedCodeLines / codeBodyLineCount >= 0.55) {
+    add('COARSE_WORD_SYNC', 'error', `${compressedCodeLines}/${codeBodyLineCount} lines have 3 tokens or fewer.`, 'Split compressed lines into individual sung words.');
+  }
   if (stretchedShortTokens.length >= 2) {
-    errors.push(`STRETCHED SHORT TOKENS (sloppy sync): ${stretchedShortTokens.join(', ')} stretch 1-2 char words > 0.70s! Map each sung word to its own tight Whisper [t0, t1] instead of swallowing multiple sung words inside a single short token.`);
+    add('STRETCHED_SHORT_TOKEN', 'error', `${stretchedShortTokens.join(', ')} stretch 1-2 char words past 0.70s.`, 'Map each sung word to its own tight Whisper timestamps.');
   }
-
   if (bodyCursorColors.size < 3) {
-    warnings.push(`Low cursorColor variety (${bodyCursorColors.size} unique colors). Alternate cursorColor across acts/lines (#fbbf24, #2dd4bf, #fb7185, #34d399, #ff4d6d) for vibrant OLED glow.`);
+    add('CURSOR_VARIETY_LOW', 'warning', `Only ${bodyCursorColors.size} unique cursorColor values.`, 'Alternate cursor colors across acts for OLED glow.');
   }
 }
 
 if (/\bphrases\.map\s*\(/.test(rawSource) || /tok\(\s*['"]l\(['"]/.test(rawSource)) {
-  errors.push('AUTO-GENERATED KARAOKE LOOP DETECTED: Never build LINES with a generic phrases.map(l("...")) loop. Hand-craft each line verbatim left-to-right with real TypeScript syntax, hero bloom, and word-synced timestamps.');
+  add('KARAOKE_LOOP_DETECTED', 'error', 'LINES are generated by a generic phrases.map(l("...")) loop.', 'Hand-author each line left-to-right with real TypeScript syntax.');
 }
 
-// 3b. Realistic Idiomatic Code Grammar Gate (v2.2)
-const stripStringsAndComments = (code) =>
-  code.replace(/\/\/.*$/, '').replace(/"(?:\\.|[^"\\])*"/g, '""').replace(/'(?:\\.|[^'\\])*'/g, "''");
-
+const stripStringsAndComments = (code) => code.replace(/\/\/.*$/, '').replace(/"(?:\\.|[^"\\])*"/g, '""').replace(/'(?:\\.|[^'\\])*'/g, "''");
 const dotChainOffenders = [];
 const commaSpaceOffenders = [];
 const brokenIndentOffenders = [];
@@ -263,119 +287,127 @@ for (let idx = 0; idx < nonBlankLines.length; idx++) {
   closeBraces += (stripped.match(/\}/g) || []).length;
 
   if (item.isBodyLyric && !item.isCommentOnly) {
-    // Max 2 dots per identifier chain (block sentence-dot-chains like but.i.dont.wanna.feed)
     const chains = stripped.match(/[a-zA-Z_]\w*(?:\.[a-zA-Z_]\w*){3,}/g);
-    if (chains) {
-      dotChainOffenders.push(`Line ${item.ln.num} (${chains[0]})`);
-    }
-    // Prettier-clean space after comma outside strings/comments
-    if (/,[a-zA-Z0-9_"'\(\[\{]/.test(stripped)) {
-      commaSpaceOffenders.push(`Line ${item.ln.num}`);
-    }
-    // Real TypeScript control flow / declarations / operators (exclude dotted method names like .let())
-    if (/(?<!\.)\b(const|let|var|if|else|while|for|await|return|try|catch|throw|new|export)\b|=>|&&|\|\|/.test(stripped)) {
-      realTsConstructLines++;
-    }
+    if (chains) dotChainOffenders.push(`Line ${item.ln.num} (${chains[0]})`);
+    if (/,[a-zA-Z0-9_"'([{]/.test(stripped)) commaSpaceOffenders.push(`Line ${item.ln.num}`);
+    if (/(?<!\.)\b(const|let|var|if|else|while|for|await|return|try|catch|throw|new|export)\b|=>|&&|\|\|/.test(stripped)) realTsConstructLines++;
   }
 
-  // Indentation discipline: indent may only increase after '{', '(', '[', '=>', '&&', '||', '?', ':' OR on chained '.method'
   if (idx > 0) {
     const prev = nonBlankLines[idx - 1];
     const prevInd = prev.ln.indent || 0;
     const curInd = item.ln.indent || 0;
     const prevStripped = stripStringsAndComments(prev.fullText).trim();
-    const allowsIndentIn = /[\{\(\[\?:]$|(=>|&&|\|\|)$/.test(prevStripped) || item.fullText.startsWith('.');
-    if (curInd > prevInd && (!allowsIndentIn || (curInd - prevInd) > 2)) {
-      brokenIndentOffenders.push(`Line ${item.ln.num} (indent ${prevInd}->${curInd} after "${prevStripped.slice(-12)}")`);
+    const allowsIndentIn = /[\{([?:]$|(=>|&&|\|\|)$/.test(prevStripped) || item.fullText.startsWith('.');
+    if (curInd > prevInd && (!allowsIndentIn || curInd - prevInd > 2)) {
+      brokenIndentOffenders.push(`Line ${item.ln.num} (indent ${prevInd}->${curInd})`);
     }
   }
 }
 
-if (dotChainOffenders.length >= 2) {
-  errors.push(`UNREALISTIC DOT-CHAIN SENTENCES: ${dotChainOffenders.join(', ')} chain >= 3 dots like English words. Limit to 1-2 dots using camelCase verbs (dontWanna, cantBe, waitFor, idLike) + real TS keywords (if, else, while, await, return, const)!`);
-}
-if (commaSpaceOffenders.length >= 1) {
-  errors.push(`MISSING SPACE AFTER COMMA: ${commaSpaceOffenders.join(', ')}. Keep Prettier-clean spacing (e.g. (papers, pens), NOT (papers,pens)).`);
-}
-if (brokenIndentOffenders.length >= 2) {
-  errors.push(`BROKEN INDENTATION: ${brokenIndentOffenders.join(', ')}. Only indent +2 inside '{' or '(' blocks or on leading '.chainedMethod()' continuations!`);
-}
-if (codeBodyLineCount >= 6 && realTsConstructLines < 2) {
-  errors.push(`NO REAL TS CONTROL FLOW: Only ${realTsConstructLines} body line(s) use real TS constructs (const/let/if/else/while/await/return/&&/=>). Structure lyrics inside authentic TS blocks (need >= 2) so it reads like real production code!`);
-}
-if (Math.abs(openBraces - closeBraces) > 1) {
-  errors.push(`UNBALANCED BRACES: ${openBraces} '{' vs ${closeBraces} '}'. Balance code blocks cleanly.`);
-} else if (openBraces !== closeBraces) {
-  warnings.push(`Brace balance check: ${openBraces} '{' vs ${closeBraces} '}'.`);
-}
+if (dotChainOffenders.length >= 2) add('DOT_CHAIN_SENTENCE', 'error', `${dotChainOffenders.join(', ')} chain 3+ dots.`, 'Use camelCase verbs (dontWanna, cantBe) plus real TS keywords.');
+if (commaSpaceOffenders.length >= 1) add('MISSING_COMMA_SPACE', 'error', `${commaSpaceOffenders.join(', ')} have no space after a comma.`, 'Use Prettier-clean spacing: (papers, pens).');
+if (brokenIndentOffenders.length >= 2) add('BROKEN_INDENTATION', 'error', `${brokenIndentOffenders.join(', ')} jump indentation.`, 'Indent +2 only inside braces or on leading .chainedMethod() continuations.');
+if (codeBodyLineCount >= 6 && realTsConstructLines < 2) add('NO_TS_CONTROL_FLOW', 'error', `Only ${realTsConstructLines} body lines use real TS constructs.`, 'Wrap lyrics in authentic TS blocks with at least 2 control-flow lines.');
+if (Math.abs(openBraces - closeBraces) > 1) add('UNBALANCED_BRACES', 'error', `Unbalanced braces: ${openBraces} '{' vs ${closeBraces} '}'.`, 'Balance the code blocks.');
+else if (openBraces !== closeBraces) add('UNBALANCED_BRACES', 'warning', `Brace balance: ${openBraces} '{' vs ${closeBraces} '}'.`, 'Check the final block closes cleanly.');
 
-// Optional --lyrics ground-truth verbatim fidelity check (checks that code words match actual sung lyrics!)
-if (lyricsPath && fs.existsSync(lyricsPath) && bodyLines.length >= 4) {
-  const rawLyr = fs.readFileSync(lyricsPath, 'utf8');
-  let lyrWords = new Set();
+const readLyricWords = (file) => {
+  const raw = fs.readFileSync(file, 'utf8');
+  let words = [];
   try {
-    const parsed = JSON.parse(rawLyr);
-    if (Array.isArray(parsed.words)) {
-      parsed.words.forEach(w => {
-        (w.word || '').toLowerCase().replace(/[^a-z0-9'\s]/g, ' ').split(/\s+/).filter(Boolean).forEach(x => lyrWords.add(x.replace(/'/g, '')));
-      });
+    const parsed = JSON.parse(raw);
+    const arr = Array.isArray(parsed) ? parsed : parsed.words;
+    if (Array.isArray(arr)) {
+      words = arr
+        .slice()
+        .sort((a, b) => Number(a.start ?? a.t0 ?? 0) - Number(b.start ?? b.t0 ?? 0))
+        .flatMap((w) => splitWords(w.word ?? w.text ?? ''));
     }
   } catch {
-    rawLyr.toLowerCase().replace(/\[[^\]]*\]/g, ' ').replace(/[^a-z0-9'\s]/g, ' ').split(/\s+/).filter(Boolean).forEach(x => lyrWords.add(x.replace(/'/g, '')));
+    words = raw
+      .replace(/\[[^\]]*\]/g, ' ')
+      .split(/\r?\n/)
+      .flatMap((line) => splitWords(line));
   }
-  const TS_GLUE = new Set(['const', 'let', 'var', 'if', 'else', 'while', 'for', 'return', 'await', 'async', 'function', 'new', 'try', 'catch', 'echo', 'ask', 'true', 'false', 'null', 'void']);
-  let checkedWords = 0, matchedWords = 0;
-  const unsungMethods = [];
-  for (const bl of bodyLines) {
-    if (bl.isCommentOnly) continue;
-    const words = bl.fullText.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !TS_GLUE.has(w));
-    for (const w of words) {
-      checkedWords++;
-      if (lyrWords.has(w)) matchedWords++;
+  return words.filter(Boolean);
+};
+
+const lcs = (a, b) => {
+  if (!a.length || !b.length) return 0;
+  const prev = new Uint16Array(b.length + 1);
+  const cur = new Uint16Array(b.length + 1);
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = a[i - 1] === b[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]);
     }
-    // Catch invented unsung method calls like .decline(), .refuse(), .resolve()
-    const methodMatches = bl.fullText.matchAll(/\.([a-zA-Z][a-zA-Z0-9_]{3,})\s*\(/g);
-    for (const m of methodMatches) {
-      const mParts = m[1].replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/\s+/).filter(p => p.length >= 3);
-      if (mParts.length && mParts.every(p => !lyrWords.has(p) && !TS_GLUE.has(p))) {
-        unsungMethods.push(`Line ${bl.ln.num} ".${m[1]}()"`);
+    prev.set(cur);
+    cur.fill(0);
+  }
+  return prev[b.length];
+};
+
+const codeWords = bodyLines
+  .filter((bl) => !bl.isCommentOnly)
+  .flatMap((bl) => bl.ln.tokens.flatMap((tk) => splitWords(tk.text || '')));
+
+let lyricMetrics = null;
+
+if (lyricsPath) {
+  if (!fs.existsSync(lyricsPath)) {
+    add('LYRICS_FILE_MISSING', 'error', `--lyrics file not found: ${lyricsPath}`, 'Pass an official lyrics text file or word_timings.json.');
+  } else if (bodyLines.length >= 4) {
+    const lyrWords = readLyricWords(lyricsPath);
+    const lyrSet = new Set(lyrWords);
+    const codeSet = new Set(codeWords);
+    const matched = codeWords.filter((w) => lyrSet.has(w)).length;
+    const setCoverage = codeWords.length ? matched / codeWords.length : 0;
+    const orderCoverage = codeWords.length ? lcs(codeWords, lyrWords) / codeWords.length : 0;
+    lyricMetrics = {
+      lyricWords: lyrWords.length,
+      codeWords: codeWords.length,
+      setCoverage: Number(setCoverage.toFixed(3)),
+      orderCoverage: Number(orderCoverage.toFixed(3)),
+      uniqueCodeWords: codeSet.size,
+    };
+
+    const unsungMethods = [];
+    for (const bl of bodyLines) {
+      if (bl.isCommentOnly) continue;
+      for (const m of bl.fullText.matchAll(/\.([a-zA-Z][a-zA-Z0-9_]{3,})\s*\(/g)) {
+        const parts = splitWords(m[1]);
+        if (parts.length && parts.every((p) => !lyrSet.has(p))) unsungMethods.push(`Line ${bl.ln.num} ".${m[1]}()"`);
       }
     }
-  }
-  if (unsungMethods.length >= 2) {
-    errors.push(`INVENTED UNSUNG METHODS: ${unsungMethods.join(', ')} do not appear in the official lyrics! Use the EXACT sung verbs/words left-to-right (e.g. i.dont.wanna("tiptoe"), not i.decline("tiptoe")).`);
-  }
-  if (checkedWords >= 10) {
-    const matchPct = matchedWords / checkedWords;
-    if (matchPct < 0.65) {
-      errors.push(`PARAPHRASED LYRICS DETECTED: Only ${matchedWords}/${checkedWords} (${Math.round(matchPct * 100)}%) code words appear in the official lyrics (need >= 65%). Never invent unsung verbs like .decline()/.refuse()/.resolve() — keep the EXACT sung words left-to-right!`);
+    if (unsungMethods.length >= 2) {
+      add('INVENTED_UNSUNG_METHODS', 'error', `${unsungMethods.join(', ')} do not appear in the official lyrics.`, 'Use the exact sung verbs left-to-right, e.g. i.dont.wanna("tiptoe").');
+    }
+    if (setCoverage < MIN.lyricCoverage) {
+      add('LYRICS_PARAPHRASED', 'error', `Only ${matched}/${codeWords.length} (${Math.round(setCoverage * 100)}%) code words appear in the official lyrics.`, 'Keep the exact sung words; do not invent synonyms.');
+    } else if (orderCoverage < MIN.lyricCoverage) {
+      add('LYRICS_OUT_OF_ORDER', 'error', `Words exist but only ${Math.round(orderCoverage * 100)}% stay in sung order.`, 'Rewrite the code words strictly left-to-right in lyric order.');
     }
   }
+} else if (!demoMode && bodyLines.length >= 4) {
+  add('LYRICS_REQUIRED', 'error', 'No --lyrics file passed for this real song.', 'Pass --lyrics <official_lyrics.txt|word_timings.json>. Use --demo only for the bundled fixture.');
 }
 
-// 4. Hero bloom & Micro-UI quota checks
-if (heroCount < 4) {
-  errors.push(`FLAT OLED LUMINANCE: Only ${heroCount} tokens have hero >= 1.15 (need >= 4 hero tokens with 1.15-1.55 on emotional climax words so WebGL bloom pops!).`);
+if (heroCount < MIN.hero) {
+  add('HERO_MIN', 'error', `Only ${heroCount} hero tokens (need >= ${MIN.hero}).`, 'Raise 8+ emotional climax words to hero 1.15-1.55 so WebGL bloom pops.');
 } else if (heroCount >= 6 && heroValues.size === 1) {
-  warnings.push(`All ${heroCount} hero tokens share identical intensity (${[...heroValues][0]}). Vary hero from 1.15-1.25 on verses to 1.40-1.55 on chorus climax for real dynamic bloom.`);
+  add('HERO_UNIFORM', 'warning', `All ${heroCount} hero tokens use the same intensity (${[...heroValues][0]}).`, 'Vary hero 1.15-1.25 on verses and 1.40-1.55 on the chorus.');
 }
-if (snapInCount < 2) {
-  errors.push(`MISSING SNAP-IN: Only ${snapInCount} tokens use snapIn: true (need >= 2 paired with ghostText / autocomplete / liveReplace accepts).`);
-}
-if (ghostCount < 2) errors.push(`Micro-UI quota: ghostText=${ghostCount} (need >= 2 Copilot [Tab] completions).`);
-if (selectCount < 4) errors.push(`Micro-UI quota: selectAt=${selectCount} (need >= 4 per-token cyan selection boxes).`);
-if (shortSelectCount > 0 && shortSelectCount >= Math.ceil(selectCount * 0.5)) {
-  errors.push(`BLINKING SELECTIONS: ${shortSelectCount}/${selectCount} selectAt highlights last < 0.55s. Let cyan highlights linger 0.8-1.6s so they read cleanly on screen.`);
-}
-if (tooltipCount < 2) errors.push(`Micro-UI quota: tooltip=${tooltipCount} (need >= 2 floating hover/signature tooltips).`);
-if (acCount < 1) errors.push(`Micro-UI quota: autocomplete=${acCount} (need >= 1 IntelliSense dropdown).`);
-if (lrCount < 1) errors.push(`Micro-UI quota: liveReplace=${lrCount} (need >= 1 live selection+replace).`);
-if (badgeCount < 1) errors.push(`Micro-UI quota: badge=${badgeCount} (need >= 1 Error Lens inline pill).`);
+if (snapInCount < MIN.snapIn) add('SNAP_IN_MIN', 'error', `Only ${snapInCount} snapIn tokens (need >= ${MIN.snapIn}).`, 'Pair snapIn with ghostText, autocomplete, or liveReplace accepts.');
+if (ghostCount < MIN.ghostText) add('GHOST_MIN', 'error', `ghostText=${ghostCount} (need >= ${MIN.ghostText}).`, 'Add two Copilot [Tab] completions.');
+if (selectCount < MIN.selectAt) add('SELECT_MIN', 'error', `selectAt=${selectCount} (need >= ${MIN.selectAt}).`, 'Add four per-token cyan selection highlights.');
+if (shortSelectCount > 0 && shortSelectCount >= Math.ceil(selectCount * 0.5)) add('SELECT_TOO_SHORT', 'error', `${shortSelectCount}/${selectCount} selections last < 0.55s.`, 'Hold selections 0.8-1.6s.');
+if (tooltipCount < MIN.tooltip) add('TOOLTIP_MIN', 'error', `tooltip=${tooltipCount} (need >= ${MIN.tooltip}).`, 'Add two floating hover or signature tooltips.');
+if (acCount < MIN.autocomplete) add('AUTOCOMPLETE_MIN', 'error', `autocomplete=${acCount} (need >= ${MIN.autocomplete}).`, 'Add one IntelliSense dropdown with 3+ items.');
+if (lrCount < MIN.liveReplace) add('LIVE_REPLACE_MIN', 'error', `liveReplace=${lrCount} (need >= ${MIN.liveReplace}).`, 'Add one live selection-and-replace beat.');
+if (badgeCount < MIN.badge) add('BADGE_MIN', 'error', `badge=${badgeCount} (need >= ${MIN.badge}).`, 'Add one Error Lens inline pill.');
 
-// 5. Camera macro, pacing, wandering panBiasY, anti-robotic, Terminal Dive, and SONG-SYNC checks
-const acWindows = LINES.filter(l => l.autocomplete).map(l => [l.autocomplete.tOpen - 0.8, l.autocomplete.tAccept + 0.5]);
+const acWindows = LINES.filter((l) => l.autocomplete).map((l) => [l.autocomplete.tOpen - 0.8, l.autocomplete.tAccept + 0.5]);
 const inAcWindow = (t) => acWindows.some(([a, b]) => t >= a && t <= b);
-
 const lyricMacroShots = [];
 let hasTerminalDive = false;
 
@@ -383,87 +415,99 @@ for (let i = 0; i < CAMERA_SHOTS.length; i++) {
   const s = CAMERA_SHOTS[i];
   const isIntroOutro = s.t <= 0.2 || s.t >= dur - 2.2;
   const isWideFlyover = s.dist >= 500;
-  const isTermDive = s.panBiasY <= -160;
-
+  const isTermDive = Number(s.panBiasY) <= -160;
   if (isTermDive && s.t >= dur - 6.0) hasTerminalDive = true;
 
   if (!isIntroOutro && !isWideFlyover && !isTermDive && !inAcWindow(s.t)) {
     lyricMacroShots.push(s);
-    if (s.dist > 280) {
-      errors.push(`FLAT CAMERA at t=${s.t}s: dist=${s.dist} (> 280). Lyric close-ups MUST stay tight macro (dist 212-265).`);
-    }
-    if (s.panBiasY < -18) {
-      errors.push(`WANDERING CAMERA at t=${s.t}s: panBiasY=${s.panBiasY} (< -18) on a lyric shot drifts into empty space below code! Keep panBiasY between -12 and +12 (use -215 ONLY for Terminal Dive).`);
-    }
+    if (s.dist > MIN.cameraMacroMax) add('FLAT_CAMERA', 'error', `Camera at t=${s.t}s: dist=${s.dist} (> ${MIN.cameraMacroMax}).`, 'Keep lyric close-ups at dist 212-265.');
+    if (Number(s.panBiasY) < -18) add('WANDERING_CAMERA', 'error', `Camera at t=${s.t}s: panBiasY=${s.panBiasY} drifts below the code.`, 'Keep panBiasY -12..+12 on lyric shots; use -215 only for the Terminal Dive.');
   }
 
   if (i > 0) {
     const gap = s.t - CAMERA_SHOTS[i - 1].t;
-    if (gap > 3.0 && s.t < dur - 2.0) {
-      errors.push(`SLOW CAMERA PACING: ${gap.toFixed(2)}s gap between t=${CAMERA_SHOTS[i - 1].t}s and t=${s.t}s (max ~2.5s).`);
-    }
-    if (gap < 0.28) {
-      errors.push(`JERKY CAMERA: ${gap.toFixed(2)}s gap between t=${CAMERA_SHOTS[i - 1].t}s and t=${s.t}s (min 0.30s).`);
-    }
+    if (gap > 3.0 && s.t < dur - 2.0) add('SLOW_CAMERA_PACING', 'error', `${gap.toFixed(2)}s camera gap between t=${CAMERA_SHOTS[i - 1].t}s and t=${s.t}s.`, 'Cut or add a shot to keep gaps under 2.5s.');
+    if (gap < 0.28) add('JERKY_CAMERA', 'error', `${gap.toFixed(2)}s camera gap between t=${CAMERA_SHOTS[i - 1].t}s and t=${s.t}s.`, 'Keep shots at least 0.30s apart.');
   }
 }
 
-if (!hasTerminalDive) {
-  errors.push(`MISSING TERMINAL DIVE: No camera shot in final 6s dives into Terminal panel (need panBiasY <= -180, dist 240-270 while TERMINAL_LOGS runs 'bun run').`);
-}
+if (!hasTerminalDive) add('MISSING_TERMINAL_DIVE', 'error', 'No camera shot in the final 6s dives into the Terminal panel.', 'Add a shot with panBiasY <= -180 and dist 240-270 while TERMINAL_LOGS runs.');
 
-// Anti-robotic camera gate: reject mechanically looped CAMERA_SHOTS (constant |yaw|, pitch, panBiasX)
 if (lyricMacroShots.length >= 8) {
-  const absYaws = new Set(lyricMacroShots.map(s => Math.abs(s.yaw || 0).toFixed(2)));
-  const pitches = new Set(lyricMacroShots.map(s => Number(s.pitch || 0).toFixed(2)));
-  const panXs = new Set(lyricMacroShots.map(s => Number(s.panBiasX || 0).toFixed(0)));
+  const absYaws = new Set(lyricMacroShots.map((s) => Math.abs(Number(s.yaw || 0)).toFixed(2)));
+  const pitches = new Set(lyricMacroShots.map((s) => Number(s.pitch || 0).toFixed(2)));
+  const panXs = new Set(lyricMacroShots.map((s) => Number(s.panBiasX || 0).toFixed(0)));
   if (absYaws.size <= 2 || pitches.size <= 1 || panXs.size <= 1) {
-    errors.push(`ROBOTIC CAMERA LOOP: Across ${lyricMacroShots.length} lyric shots, unique |yaw|=${absYaws.size}, pitch=${pitches.size}, panBiasX=${panXs.size}. Hand-direct organic angles per phrase (vary |yaw| 0.18-0.46, pitch -0.09..+0.05, panBiasX 10-26) instead of alternating identical numbers!`);
+    add('ROBOTIC_CAMERA_LOOP', 'error', `Across ${lyricMacroShots.length} shots: unique |yaw|=${absYaws.size}, pitch=${pitches.size}, panBiasX=${panXs.size}.`, 'Vary angles per phrase: |yaw| 0.18-0.46, pitch -0.09..+0.05, panBiasX 10-26.');
   }
 }
 
-// Dynamic impact strength gate: reject flat constant IMPACT_TIMES
 if (IMPACT_TIMES.length >= 5) {
-  const uniqueS = new Set(IMPACT_TIMES.map(imp => Number(imp.s || 0).toFixed(2)));
-  if (uniqueS.size <= 2) {
-    errors.push(`FLAT IMPACT DYNAMICS: Only ${uniqueS.size} unique impact strength value(s) across ${IMPACT_TIMES.length} hits ([${[...uniqueS].join(', ')}]). Scale s dynamically from ~0.95-1.20 on verse entries up to 1.40-1.55 on chorus climax!`);
-  }
+  const uniqueS = new Set(IMPACT_TIMES.map((imp) => Number(imp.s || 0).toFixed(2)));
+  if (uniqueS.size <= 2) add('FLAT_IMPACT_DYNAMICS', 'error', `Only ${uniqueS.size} unique impact strengths across ${IMPACT_TIMES.length} hits.`, 'Scale s from ~0.95-1.20 on verses to 1.40-1.55 on the chorus.');
 }
 
-// Song-sync gate: detect copy-pasted CAMERA_SHOTS & IMPACT_TIMES that don't match this song's lyrics!
 if (bodyLines.length >= 4 && CAMERA_SHOTS.length >= 6) {
   let syncedLines = 0;
   for (const bl of bodyLines) {
-    const lineHitTimes = [bl.tStart, ...bl.ln.tokens.filter(t => t.hero >= 1.15).map(t => t.t0)];
-    if (CAMERA_SHOTS.some(s => lineHitTimes.some(ht => Math.abs(s.t - ht) <= 0.35))) {
-      syncedLines++;
-    }
+    const hits = [bl.tStart, ...bl.ln.tokens.filter((t) => Number(t.hero) >= 1.15).map((t) => Number(t.t0))];
+    if (CAMERA_SHOTS.some((s) => hits.some((ht) => Math.abs(s.t - ht) <= 0.35))) syncedLines++;
   }
   const syncRatio = syncedLines / bodyLines.length;
-  if (syncRatio < 0.5) {
-    errors.push(`UNSYNCED CAMERA_SHOTS (possible copy-paste): Only ${syncedLines}/${bodyLines.length} lyric lines (${Math.round(syncRatio * 100)}%) have a camera move within ±0.35s of line start or hero word (need >= 50%). Retime CAMERA_SHOTS to THIS song's exact lyric timestamps!`);
-  }
+  if (syncRatio < 0.5) add('UNSYNCED_CAMERA_SHOTS', 'error', `Only ${syncedLines}/${bodyLines.length} lines (${Math.round(syncRatio * 100)}%) have a camera move within ±0.35s.`, 'Retime CAMERA_SHOTS to this song\'s exact line starts and hero words.');
 }
 
-if (IMPACT_TIMES.length >= 4 && allHeroAndStartTimes.length >= 4) {
-  const termTimes = TERMINAL_LOGS.map(l => l.t0).concat(ERROR_GLITCH_WINDOWS.map(w => w.t0));
-  const validTargets = [...allHeroAndStartTimes, ...termTimes];
-  const syncedImpacts = IMPACT_TIMES.filter(imp => validTargets.some(vt => Math.abs(imp.t - vt) <= 0.40)).length;
+if (IMPACT_TIMES.length >= 4 && heroAndStartTimes.length >= 4) {
+  const termTimes = TERMINAL_LOGS.map((l) => Number(l.t0)).concat(ERROR_GLITCH_WINDOWS.map((w) => Number(w.t0)));
+  const validTargets = [...heroAndStartTimes, ...termTimes];
+  const syncedImpacts = IMPACT_TIMES.filter((imp) => validTargets.some((vt) => Math.abs(imp.t - vt) <= 0.40)).length;
   const impRatio = syncedImpacts / IMPACT_TIMES.length;
-  if (impRatio < 0.45) {
-    errors.push(`UNSYNCED IMPACT_TIMES (possible copy-paste): Only ${syncedImpacts}/${IMPACT_TIMES.length} impacts (${Math.round(impRatio * 100)}%) align within ±0.40s of lyric starts, hero words, or terminal events (need >= 45%). Retime IMPACT_TIMES to THIS song!`);
-  }
+  if (impRatio < 0.45) add('UNSYNCED_IMPACT_TIMES', 'error', `Only ${syncedImpacts}/${IMPACT_TIMES.length} impacts (${Math.round(impRatio * 100)}%) align within ±0.40s.`, 'Retime IMPACT_TIMES to this song\'s lyric starts, hero words, or terminal events.');
 }
 
 if (bodyLines.length >= 8 && blankLineCount === 0 && bodyIndents.size <= 1) {
-  warnings.push('Visual rhythm tip: Add 1-2 blank stanza lines ({ blank: true, tokens: [] }) or nested indent (2 -> 4 spaces) so the file reads like real structured TypeScript.');
+  add('VISUAL_RHYTHM_TIP', 'warning', 'No blank stanza line and only one indent level.', 'Add a blank stanza line or a nested indent so the file reads like structured TypeScript.');
 }
 
-console.log('=== CHOREOGRAPHY LINT REPORT (v2.2) ===');
-console.log(JSON.stringify({
+let novelty = null;
+const baselineFile = baselinePath ? path.resolve(baselinePath) : path.join(ROOT, 'fixtures', 'demo', 'choreography.demo.js');
+if (!noNovelty && !demoMode && fs.existsSync(baselineFile) && path.resolve(baselineFile) !== fullPath) {
+  try {
+    const base = await import(pathToFileURL(baselineFile).href);
+    const baseShots = base.CAMERA_SHOTS || [];
+    const baseImpacts = base.IMPACT_TIMES || [];
+    const overlap = (list, ref) => {
+      if (!list.length || !ref.length) return 0;
+      return list.filter((x) => ref.some((y) => Math.abs(Number(x.t) - Number(y.t)) <= 0.25)).length / list.length;
+    };
+    const shotOverlap = overlap(CAMERA_SHOTS, baseShots);
+    const impactOverlap = overlap(IMPACT_TIMES, baseImpacts);
+    novelty = {
+      baseline: path.relative(ROOT, baselineFile),
+      shotOverlap: Number(shotOverlap.toFixed(3)),
+      impactOverlap: Number(impactOverlap.toFixed(3)),
+      similarity: Number(Math.max(shotOverlap, impactOverlap).toFixed(3)),
+    };
+    if (novelty.similarity >= MIN.novelty) {
+      add('TEMPLATE_CLONE', 'error', `${Math.round(novelty.similarity * 100)}% of camera/impact times match the baseline fixture.`, 'Re-time camera shots and impacts to this song instead of cloning the demo.');
+    }
+  } catch {
+    novelty = null;
+  }
+}
+
+const errors = findings.filter((f) => f.severity === 'error');
+const warnings = findings.filter((f) => f.severity === 'warning');
+const ok = errors.length === 0 && !(strict && warnings.length > 0);
+const summary = {
+  version: VERSION,
   file: path.basename(fullPath),
+  ok,
+  strict,
+  demo: demoMode,
   duration: dur,
   lines: LINES.length,
+  bodyLines: bodyLines.length,
   avgTokensPerLine: Number(avgTokensPerCodeLine.toFixed(2)),
   cameraShots: CAMERA_SHOTS.length,
   syntaxColors: [...bodySemanticColors],
@@ -473,15 +517,23 @@ console.log(JSON.stringify({
   hasTerminalDive,
   errorCount: errors.length,
   warningCount: warnings.length,
-}, null, 2));
+};
+const payload = { version: VERSION, file: path.basename(fullPath), ok, strict, demo: demoMode, summary, metrics: { novelty, lyrics: lyricMetrics }, findings };
 
-if (warnings.length) {
-  console.log('\nWARNINGS:');
-  warnings.forEach(w => console.log('  ⚠ ' + w));
+if (asJson) {
+  console.log(JSON.stringify(payload, null, 2));
+} else {
+  console.log(`=== CHOREOGRAPHY LINT REPORT (v${VERSION}) ===`);
+  console.log(JSON.stringify(summary, null, 2));
+  if (warnings.length) {
+    console.log('\nWARNINGS:');
+    warnings.forEach((w) => console.log(`  [${w.rule}] ${w.message}\n    fix: ${w.fix}`));
+  }
+  if (errors.length) {
+    console.log('\nERRORS (FIX BEFORE PREVIEW/RENDER):');
+    errors.forEach((e) => console.log(`  [${e.rule}] ${e.message}\n    fix: ${e.fix}`));
+  }
+  console.log(ok ? '\nPASS: all quality gates satisfied.' : '\nFAIL: fix the errors above, then re-run.');
 }
-if (errors.length) {
-  console.log('\nERRORS (FIX BEFORE PREVIEW/RENDER):');
-  errors.forEach(e => console.log('  ❌ ' + e));
-  process.exit(1);
-}
-console.log('\n✅ ALL QUALITY GATES PASSED!');
+
+process.exit(ok ? 0 : 1);

@@ -1,15 +1,15 @@
 ---
-name: vscode-lyric-studio
+name: vscode-lyric-studio-fagent
 description: >-
   Studio-grade AI agent skill for creating 1080x1920 @ 120fps 3D Curved OLED Monitor VS Code
   kinetic coding typography videos synced to any song — featuring idiomatic verbatim left-to-right
   TypeScript lyric syntax, After Effects Graph-Editor 3D camera choreography, Copilot ghost-text,
   3D IntelliSense popups, Live Replace, Error Lens pills, Terminal Dive endings, pure #000000 OLED
-  black, deterministic Quality Gate v2.2 linting, and local TikTok HD 60fps delivery. Use whenever
+  black, deterministic Quality Gate v3.0 linting, and local TikTok HD 60fps delivery. Use whenever
   the user asks to create a VS Code coding typography edit or export crisp 60fps TikTok HD masters.
 ---
 
-# VS Code Lyric Studio — 3D Curved OLED Kinetic Coding Typography
+# VS Code Lyric Studio FAgent — 3D Curved OLED Kinetic Coding Typography
 
 End-to-end production studio for creating **1080×1920 @ 120fps** 3D Curved OLED Monitor VS Code kinetic coding typography videos + anti-burik **TikTok HD 60fps** masters synced to any song, with zero *AI slop* and zero *jedag-jedug*.
 
@@ -17,10 +17,17 @@ End-to-end production studio for creating **1080×1920 @ 120fps** 3D Curved OLED
 
 ## Bundled Kit (White-Label & Portable)
 
+- **Agent Contract**: [`AGENTS.md`](./AGENTS.md) is the short operating contract; [`SPEC.md`](./SPEC.md) is the single source of truth for every threshold. Read both before the long manual.
 - **Starter Templates**: [`templates/engine.js`](./templates/engine.js), [`templates/choreography.template.js`](./templates/choreography.template.js), [`templates/index.html`](./templates/index.html), [`templates/server.mjs`](./templates/server.mjs)
 - **Executable Scripts (Zero extra npm deps for FFmpeg tools)**:
+  - [`scripts/doctor.mjs`](./scripts/doctor.mjs) — Reports Node, FFmpeg, Python, Whisper, Playwright, and optional `yt-dlp` readiness as JSON.
+  - [`scripts/scaffold.mjs`](./scripts/scaffold.mjs) — Creates a per-song folder with META, palette, progress state, and an intentionally unauthored choreography that fails closed.
   - [`scripts/fetch_lyrics.mjs`](./scripts/fetch_lyrics.mjs) — Fetches exact official synced & plain lyrics from LRCLIB (free, no API key) so Whisper never mishears or paraphrases words.
-  - [`scripts/lint_choreography.mjs`](./scripts/lint_choreography.mjs) — Deterministic 0.1s choreography quality gate **v2.2** (blocks karaoke `l("...")` loops, paraphrased/reordered lyrics, unrealistic `a.b.c.d` dot-chain sentences, missing comma spaces, broken indentation, missing TS control flow, 3-token compression, stretched short tokens, robotic/copy-pasted `CAMERA_SHOTS` & `IMPACT_TIMES`, monotone syntax, missing `hero` bloom, clipped `autocomplete` popups, dummy `liveReplace`, overlaps, dead gaps, flat/wandering cameras, and missing Terminal Dives).
+  - [`scripts/lint_choreography.mjs`](./scripts/lint_choreography.mjs) — Deterministic 0.1s choreography quality gate **v3.0** with rule IDs, severities, fix hints, `--json`, order-aware lyric checks, and template-clone detection (blocks karaoke `l("...")` loops, paraphrased/reordered lyrics, unrealistic `a.b.c.d` dot-chain sentences, missing comma spaces, broken indentation, missing TS control flow, 3-token compression, stretched short tokens, robotic/copy-pasted `CAMERA_SHOTS` & `IMPACT_TIMES`, monotone syntax, missing `hero` bloom, clipped `autocomplete` popups, dummy `liveReplace`, overlaps, dead gaps, flat/wandering cameras, and missing Terminal Dives).
+  - [`scripts/validate-schema.mjs`](./scripts/validate-schema.mjs) — Validates a choreography module against [`spec/choreography.schema.json`](./spec/choreography.schema.json).
+  - [`scripts/qa.mjs`](./scripts/qa.mjs) — Static structural QA plus optional headless pixel metrics (black coverage, hue buckets, luminance, bounding box).
+  - [`scripts/demo.mjs`](./scripts/demo.mjs) — Offline end-to-end proof: schema, lint, QA, and expected-report checks with no network, Whisper, or FFmpeg.
+  - [`scripts/engine-map.mjs`](./scripts/engine-map.mjs) — Prints the internal symbol map of `templates/engine.js` so agents can navigate 2.3k lines without reading them.
   - [`scripts/extract_audio_beats.mjs`](./scripts/extract_audio_beats.mjs) — Slices song climax, detects exact BPM + beat phase, generates 120Hz `edit_envelopes.json`.
   - [`scripts/transcribe_lyrics.py`](./scripts/transcribe_lyrics.py) — faster-whisper (`medium` default) word-level alignment with `--prompt "<official LRCLIB lyrics>"`, automatic opening-silence clamp, and `--json assets/word_timings.json`.
   - [`scripts/audio_envelopes.py`](./scripts/audio_envelopes.py) — numpy/scipy alternative envelope + BPM + per-0.1s vocal map + onset peaks.
@@ -50,14 +57,14 @@ End-to-end production studio for creating **1080×1920 @ 120fps** 3D Curved OLED
 ## Production Workflow
 
 ### 1. Intake, Auto-Fetch Audio & Project Scaffold (Zero-Stall Rule)
-- **Never stop to ask the user for an audio file, lyrics, filename, or branding** when they only mention a song title (or ask you to pick a viral song). Be autonomous and proceed end-to-end.
-- **Duration Cap**: Default to a **32–40 second** iconic chorus/bridge climax unless the user explicitly specifies a duration (e.g. "45 detik") or provides a clip (25–65s). **Never** default to 70–90s+ clips!
+- **Stay autonomous**: Never stall waiting for an audio file, lyrics, filename, or branding when the user only mentions a song title. Ask only at the four blocking points in [SPEC.md](./SPEC.md) §6: ambiguous title/artist, clip-length conflict, contradictory Whisper words, or a subjective visual with no reference.
+- **Duration Policy**: Default to a **30–42 second** chorus/bridge when the user names only a song. Use the whole supplied clip when there is one (25–65s is normal). Hard error outside 5–90s. See [SPEC.md](./SPEC.md) §1.
 - **Auto-Fetch Audio from YouTube**: If the user does NOT provide a local `.mp3`/`.mp4` or URL, immediately download the official audio yourself:
   ```bash
   yt-dlp -x --audio-format wav --audio-quality 0 -o "<project>/assets/source.%(ext)s" "ytsearch1:<artist> <song> official audio"
   ```
 - **Auto-Infer Defaults**: Choose `author` (SONG TITLE IN CAPS — never a seller watermark), `title` (`<songSlug>.ts`), `brandTab` (`<artistSlug>.ts`), `fileIcon: 'TS'`, `langLabel: 'TypeScript'`, and `fnName` (iconic lyric phrase). One folder per song.
-- Copy `templates/engine.js`, `templates/index.html`, `templates/server.mjs`, `templates/assets/CascadiaCode.ttf` (into `<project>/assets/CascadiaCode.ttf`), `scripts/render_120fps.mjs`, and `scripts/tiktok_prep.mjs` into `<project>/`.
+- **One folder per song**: run `npm run scaffold -- --song "Artist - Title" --duration 36 --out songs/<slug>` (or copy `templates/engine.js`, `templates/index.html`, `templates/server.mjs`, `templates/assets/CascadiaCode.ttf` into `<project>/assets/CascadiaCode.ttf`, plus `scripts/render_120fps.mjs` and `scripts/tiktok_prep.mjs`). The scaffold writes `progress.json` and leaves `LINES` empty on purpose; authoring is the creative step.
 
 ### 2. Fetch Official Lyrics (LRCLIB) + Extract Audio, BPM & Precision Word Timings
 **ALWAYS fetch the official ground-truth lyrics first**, then pass them into Whisper via `--prompt` with the `medium` model (fallback `small`) and export `assets/word_timings.json` so Whisper aligns the **exact sung words** instead of mishearing under heavy instrumentals:
@@ -143,16 +150,18 @@ export const LINES = phrases.map(([t]) => ({ tokens: [tok('l("', 'fn', ...), tok
 - **NEVER copy-paste `CAMERA_SHOTS` or `IMPACT_TIMES` from another song**, and **NEVER generate them in a mechanical loop** with constant `|yaw|` (e.g. `-0.34 / +0.34`), constant `pitch`, constant `panBiasX`, or identical `s: 1.22` impacts!
 - **Hand-direct organic angles per phrase**: vary `dist` (`212–268`), `|yaw|` (`0.18–0.46`), `pitch` (`-0.09` to `+0.05`), `roll` (`±0.05–0.11`), and `panBiasX` (`10–26`), and build `IMPACT_TIMES` dynamically (`s: 0.95–1.20` on verse entries → `1.35–1.55` on chorus climax). Mix `1–2` wide breather flyovers (`dist: 540–580`) between stanzas, `whip` on phrase turns, and `zolly` (`fov` up to `49°`) on climax words. Shot density: 1 shot every `1.2–2.0s` (no gap `> 2.5s`, no gap `< 0.30s`).
 - **Mandatory Terminal Dive Ending (last 3–4 seconds, timed RIGHT after the final code line)**: `whip` straight into `TERMINAL` (`panBiasY: -215`, `dist: 245–268`, `trackX: 0.15–0.20`, `panBiasX: -28 to -48`) while `TERMINAL_LOGS` types `bun run <title>`, trigger a `0.22s` `ERROR_GLITCH_WINDOWS` hit, clear errors (`clearErrorAt`) and print `✓ done — 0 errors`, then `snapOut` wide (`dist: 690–790`)!
-- Keep `LINES` ≤ 19 lines without scroll, each line `<= 41` chars incl. indent, and **NEVER overlap timestamps between consecutive lines** (`line[i].tEnd <= line[i+1].tStart`).
+- Keep `LINES` ≤ 19 lines without scroll, each line `<= 42` chars incl. indent, and **NEVER overlap timestamps between consecutive lines** (`line[i].tEnd <= line[i+1].tStart`).
 
-#### D. Mandatory Automated Quality Gate v2.2 (MUST PASS WITH 0 ERRORS!)
+#### D. Mandatory Automated Quality Gate v3.0 (MUST PASS WITH 0 ERRORS!)
 ```bash
-node scripts/lint_choreography.mjs "<project>/choreography.js" --lyrics "<project>/assets/official_lyrics.txt"
+node scripts/validate-schema.mjs "<project>/choreography.js" --json
+node scripts/lint_choreography.mjs "<project>/choreography.js" --lyrics "<project>/assets/official_lyrics.txt" --json
+node scripts/qa.mjs --input "<project>/choreography.js" --json
 ```
-Fix **every** `❌` error and re-run until it prints `✅ ALL QUALITY GATES PASSED!` before capturing preview frames or rendering.
+Fix **every** error, one `rule` at a time, until lint and QA both exit 0. In `--json` mode each finding carries `rule`, `severity`, `message`, and `fix`. Then run `node scripts/demo.mjs` once to prove the offline pipeline still works.
 
 ### 4. Live Preview & Visual QA Gate
-Start `<project>/server.mjs` (`PORT=4174`; use a free port per song folder), capture **12 frames** across all acts (intro, ghostText, squiggle+badge, tooltip, autocomplete dropdown, liveReplace before/after, hero climax, Terminal Dive, wide outro) using `?capture=1` and `window.__seek(t)`, tile into a `6×2` contact sheet (`ffmpeg -i seq_%02d.png -vf "scale=270:480,tile=6x2" preview/contact_sheet.jpg`), and inspect it directly:
+Start `<project>/server.mjs` (`PORT=4174`; use a free port per song folder), capture **12 frames** across all acts (intro, ghostText, squiggle+badge, tooltip, autocomplete dropdown, liveReplace before/after, hero climax, Terminal Dive, wide outro) using `?capture=1` and `window.__seek(t)`, or let `node scripts/qa.mjs --input "<project>/choreography.js" --capture` compute black coverage, hue buckets, luminance, and bounding boxes. For a human-readable grid, tile the frames: `ffmpeg -i seq_%02d.png -vf "scale=270:480,tile=6x2" preview/contact_sheet.jpg`, and inspect it directly:
 - Zero JS/WebGL console errors.
 - Rich multi-color syntax (5+ hues visible), glowing `hero` bloom, balanced caret flare, crisp native branding.
 - Zero Minimap overlap and **zero IntelliSense dropdown clipping**.

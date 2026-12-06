@@ -1,10 +1,10 @@
 // ============================================================================
-// VS CODE LYRIC STUDIO — BACKBURNER-GRADE TIKTOK-PRO TEMPLATE (36s DEFAULT)
+// VS CODE LYRIC STUDIO FAGENT — BACKBURNER-GRADE TIKTOK-PRO TEMPLATE (36s DEFAULT)
 // Hand-author EVERY song's LINES, CAMERA_SHOTS, IMPACT_TIMES, and TERMINAL_LOGS
 // synced to THAT song's Whisper word timestamps. NEVER copy-paste another song's
 // timestamps and NEVER generate LINES with a repetitive l("...") loop!
 //
-// QUALITY GATE v2.0 CHECKLIST (run `node scripts/lint_choreography.mjs`):
+// QUALITY GATE v3.0 CHECKLIST (run `node scripts/lint_choreography.mjs`):
 //   - Expressive multi-color TypeScript (>= 5 semantic syntax classes, varied indents & blank stanza lines)
 //   - >= 8 hero tokens (1.15-1.55) for OLED bloom + >= 2 snapIn accepts
 //   - >= 2 ghostText [Tab] (>= 4 chars, >= 0.35s), >= 4 selectAt (0.8-1.6s),
@@ -122,7 +122,7 @@ export const RACK_FOCUS_WINDOWS = [
 
 const tok = (text, color, t0, t1, opts = {}) => ({ text, color, t0, t1, ...opts });
 
-// Backburner-grade expressive multi-color TypeScript lines (passes lint_choreography v2.0 with 0 errors)
+// Backburner-grade expressive multi-color TypeScript lines (passes lint_choreography v3.0 with 0 errors)
 export const LINES = [
   {
     num: '01', indent: 0, cursorColor: '#ff6b35',

@@ -1,6 +1,6 @@
-# Contributing to VS Code Lyric Studio
+# Contributing to VS Code Lyric Studio FAgent
 
-Thank you for your interest in improving **VS Code Lyric Studio**!
+Thank you for your interest in improving **VS Code Lyric Studio FAgent**!
 
 ## Ways to Contribute
 
@@ -16,7 +16,7 @@ Before submitting a PR, please review [`references/anti-slop-doctrine.md`](refer
 1. Keep the OLED void strictly `#000000` (zero muddy gradients).
 2. Keep every syntax token class vivid and full-color (`darkDesat: 0`).
 3. Keep all scripts zero-dependency where possible (Node.js built-ins + FFmpeg).
-4. Run `node scripts/lint_choreography.mjs templates/choreography.template.js` to verify zero errors before committing template changes.
+4. Run `npm test` and `npm run demo` before committing. For template-only changes run `npm run lint:template`.
 
 ## Pull Request Process
 

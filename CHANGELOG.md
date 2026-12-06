@@ -1,11 +1,27 @@
 # Changelog
 
-All notable changes to **VS Code Lyric Studio** will be documented in this file.
+All notable changes to **VS Code Lyric Studio FAgent** will be documented in this file.
+
+## [1.5.0] - 2026-12-06
+
+### Added
+- **Free-Tier Parity Contract**: `AGENTS.md` (short operating contract), `SPEC.md` (single source of truth for every threshold), `package.json` with pinned tooling and Node `>= 20`, `requirements.txt`, and `package-lock.json`.
+- **Executable Onboarding**: `scripts/doctor.mjs` (environment readiness with `--json`), `scripts/scaffold.mjs` (per-song folder + `progress.json` that fails closed), and `scripts/demo.mjs` (offline end-to-end proof).
+- **Structural Contract**: `spec/choreography.schema.json` and `scripts/validate-schema.mjs`.
+- **Second Verifier**: `scripts/qa.mjs` with static structural checks plus optional headless pixel metrics (black coverage, hue buckets, luminance, bounding box).
+- **Navigation Help**: `scripts/engine-map.mjs` prints the `engine.js` symbol map so agents do not read 2.3k lines blindly.
+- **Offline Fixture**: `fixtures/demo/` with official lyrics, `word_timings.json`, choreography, and `expected-lint.json`.
+- **Regression Coverage**: `test/*.test.mjs` using `node:test`.
+
+### Changed
+- **Linter v3.0**: machine-readable findings with stable `rule`, `severity`, `message`, and `fix`; `--json`, `--strict`, `--demo`, and baseline novelty checks; lyric fidelity now measures **order** with longest common subsequence instead of a bag of words.
+- **Threshold Alignment**: hero minimum, token density, duration, and ask policy now match `SPEC.md` and the linter instead of contradicting each other.
+- **Repository Identity**: rebranded to `vscode-lyric-studio-fagent` under `rexxzyid`, with the original MIT notice and author credit preserved.
 
 ## [1.4.0] - 2026-12-01
 
 ### Changed
-- **Focused Original Creation Studio**: Removed the reference-video cloning workflow (`Mode B`, `analyze_reference.mjs`, `ab_compare.mjs`, `dna-extraction-rubric.md`) to keep `vscode-lyric-studio` 100% focused on creating original 3D Curved OLED VS Code kinetic coding typography videos from scratch.
+- **Focused Original Creation Studio**: Removed the reference-video cloning workflow (`Mode B`, `analyze_reference.mjs`, `ab_compare.mjs`, `dna-extraction-rubric.md`) to keep `vscode-lyric-studio-fagent` 100% focused on creating original 3D Curved OLED VS Code kinetic coding typography videos from scratch.
 - **Complete Hero & Quick Start (`README.md`)**: Embedded 3-panel live animated OLED preview (`docs/assets/demo.gif`), added `1280×640` GitHub Social Preview (`docs/assets/social_preview.png`), and completed Step 0–Step 5 Quick Start with troubleshooting.
 
 ## [1.3.0] - 2026-12-01

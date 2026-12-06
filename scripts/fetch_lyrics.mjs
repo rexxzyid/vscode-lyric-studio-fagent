@@ -18,7 +18,7 @@ if (!query) {
 }
 
 const url = `https://lrclib.net/api/search?q=${encodeURIComponent(query)}`;
-const res = await fetch(url, { headers: { 'User-Agent': 'vscode-lyric-studio/1.0' } });
+const res = await fetch(url, { headers: { 'User-Agent': 'vscode-lyric-studio-fagent/1.0' } });
 if (!res.ok) {
   console.error(`LRCLIB HTTP ${res.status}`);
   process.exit(1);

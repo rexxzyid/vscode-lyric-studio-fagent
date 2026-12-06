@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/rexxzyid/vscode-lyric-studio-fagent/spec/choreography.schema.json",
+  "title": "Choreography",
+  "description": "Contract for a VS Code Lyric Studio FAgent choreography module.",
+  "type": "object",
+  "required": ["META", "LINES", "CAMERA_SHOTS", "IMPACT_TIMES"],
+  "properties": {
+    "META": {
+      "type": "object",
+      "required": ["title", "artist", "author", "brandTab", "fnName", "duration", "fps", "totalFrames"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "artist": { "type": "string", "minLength": 1 },
+        "author": { "type": "string", "minLength": 1 },
+        "brandTab": { "type": "string", "minLength": 1 },
+        "fnName": { "type": "string", "minLength": 1 },
+        "duration": { "type": "number", "minimum": 5, "maximum": 120 },
+        "fps": { "type": "number", "enum": [120] },
+        "totalFrames": { "type": "integer", "minimum": 600 },
+        "caretFlare": { "type": "boolean" },
+        "scrollKeepRow": { "type": "integer", "minimum": 1, "maximum": 18 },
+        "seed": { "type": "integer" }
+      }
+    },
+    "LINES": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["num", "tokens"],
+        "properties": {
+          "num": { "type": "string" },
+          "indent": { "type": "integer", "minimum": 0, "maximum": 12 },
+          "blank": { "type": "boolean" },
+          "cursorColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "tokens": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["text", "color"],
+              "properties": {
+                "text": { "type": "string" },
+                "color": { "type": "string" },
+                "t0": { "type": "number", "minimum": 0 },
+                "t1": { "type": "number", "minimum": 0 },
+                "hero": { "type": "number", "minimum": 0, "maximum": 1.7 },
+                "snapIn": { "type": "boolean" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "CAMERA_SHOTS": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["t", "dist", "yaw", "pitch", "curve"],
+        "properties": {
+          "t": { "type": "number", "minimum": 0 },
+          "dist": { "type": "number", "minimum": 120, "maximum": 900 },
+          "yaw": { "type": "number", "minimum": -1, "maximum": 1 },
+          "pitch": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
+          "roll": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
+          "fov": { "type": "number", "minimum": 20, "maximum": 70 },
+          "curve": { "type": "string", "enum": ["whip", "snapOut", "zolly", "float"] }
+        }
+      }
+    },
+    "IMPACT_TIMES": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["t", "s"],
+        "properties": {
+          "t": { "type": "number", "minimum": 0 },
+          "s": { "type": "number", "minimum": 0.5, "maximum": 2 }
+        }
+      }
+    }
+  }
+}

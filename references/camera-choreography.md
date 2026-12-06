@@ -16,11 +16,11 @@ Every keyframe in `CAMERA_SHOTS` specifies a `curve` that governs motion toward 
 ## 2. Camera Parameter Guardrails
 
 - **`dist` (Distance to Focus Point)**:
-  - Extreme Macro: `218 – 260` (single hero phrase fills screen, f/1.4 bokeh melts neighboring lines)
-  - Standard Reading: `270 – 345` (comfortable 2–3 line context with crisp readability)
-  - IntelliSense / Wide Context: `375 – 495` (shows autocomplete popup or full code block)
-  - Act Flyover / Intro / Outro: `620 – 840` (reveals full curved OLED monitor bezel, sidebar, terminal & branding)
-- **`yaw` (Horizontal Orbit Angle, radians)**: `-0.52` to `+0.52` (`±30°`). Alternate left-to-right across phrases (`-0.46 -> +0.42`) to showcase the 1800R monitor curvature and shallow DOF falloff.
+  - Extreme Macro: `212 – 265` (single hero phrase fills screen, f/1.4 bokeh melts neighboring lines)
+  - Maximum lyric reading: `266 – 280` (the linter fails anything above `280` on a lyric shot)
+  - IntelliSense / Wide Context: `325 – 390` (shows autocomplete popup or full code block)
+  - Act Flyover / Intro / Outro: `500 – 840` (reveals full curved OLED monitor bezel, sidebar, terminal & branding)
+- **`yaw` (Horizontal Orbit Angle, radians)**: `-0.52` to `+0.52` (`±30°`). Alternate left-to-right across phrases (`-0.46 -> +0.42`) to showcase the 1800R monitor curvature and shallow DOF falloff. The linter expects organic macro variety in `|yaw| 0.18–0.46`.
 - **`pitch` (Vertical Angle, radians)**: `-0.22` (low-angle hero tower) to `+0.30` (high-angle desk flyover).
 - **`roll` (Dutch Tilt, radians)**: `-0.16` to `+0.16` (`±9°`). Couple roll gently with yaw (`yaw < 0` → slight negative roll) so banking feels physical.
 - **`fov` (Field of View, degrees)**: Normally `36° – 46°`; push up to `49°` only during a `zolly` vertigo shot.

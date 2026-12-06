@@ -9,12 +9,13 @@ Each one fixed a real revision request. Follow them so the first render is alrea
 
 - **Song** arrives as `.mp3`, `.mp4` (TikTok download) or a TikTok link. Extract audio with
   `ffmpeg -i <in> -ac 2 -ar 48000 assets/source.wav`.
-- Default = the **whole clip** the buyer sent (25–65s). Only slice a climax if asked.
+- Default = the **whole clip** the buyer sent (25–65s is normal). Only slice a climax if asked.
+  The hard validity range is 5–90s; the 30–42s sweet spot is a default, not a cap. See `SPEC.md` §1.
 - Always add a short fade on the last 0.3–0.5s (`afade=t=out`) so the end never clicks; save
   `assets/edit.wav` + `assets/edit.mp3`.
 - **Custom mood / look**: If the buyer requests a different mood (e.g., calm One Dark Pro vs. warm high-contrast TikTok-Pro), tune `PALETTE`, `darkFx`, `camBold`, and `statusBarBg` directly inside `choreography.js`.
-- Make **one folder per song** (copy `templates/*` into it). Per-song engine tweaks must never
-  change other songs' folders.
+- Make **one folder per song** with `npm run scaffold -- --song "Artist - Title" --out songs/<slug>`.
+  Per-song engine tweaks must never change other songs' folders.
 
 ## 2. Lyrics & timing
 
@@ -23,8 +24,10 @@ Each one fixed a real revision request. Follow them so the first render is alrea
   (or `scripts/extract_audio_beats.mjs`). Set `META.totalFrames` = `round(duration*120)`.
 - **Whisper mishears Indonesian lyrics** (real cases: "berpagi"→"berbagi", "jalan"→"dalam",
   "perih"→"pilu"). After writing the code lines, list every corrected / uncertain word in your
-  reply and ask the buyer to confirm. Wrong words are the #1 revision.
-- Unknown song title: never guess the artist. Use a phrase from the lyric as the title and say so.
+  reply and ask the buyer to confirm. Wrong words are the #1 revision. This is one of the four
+  allowed blocking questions in `SPEC.md` §6.
+- Unknown song title: ask once if the artist is genuinely ambiguous. If no answer is available,
+  use a phrase from the lyric as the title and say so explicitly.
 
 ## 3. Branding = the song title, never the seller
 
