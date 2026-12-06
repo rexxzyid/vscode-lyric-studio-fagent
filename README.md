@@ -278,6 +278,7 @@ Audio, scaffold, schema, lint, static QA, and demo scripts use **Node built-ins 
 | [`scripts/lint_choreography.mjs`](scripts/lint_choreography.mjs) | v3.0 quality gate with rule IDs, JSON output, order-aware lyrics, and template-clone detection |
 | [`scripts/qa.mjs`](scripts/qa.mjs) | Static structural QA plus optional headless pixel metrics |
 | [`scripts/engine-map.mjs`](scripts/engine-map.mjs) | Prints `engine.js` symbols so agents can navigate without reading 2.3k lines |
+| [`scripts/bench.mjs`](scripts/bench.mjs) | Plans five authoring tasks across free and paid tiers, then scores every run |
 | [`scripts/render_120fps.mjs`](scripts/render_120fps.mjs) | Deterministic `1080×1920 @ 120fps` Playwright + FFmpeg master renderer |
 | [`scripts/tiktok_prep.mjs`](scripts/tiktok_prep.mjs) | 100% local TikTok HD 60fps converter (`tmix` 2:1 shutter blend, H.264 High L4.2, Rec.709, FastStart) |
 
@@ -334,6 +335,9 @@ vscode-lyric-studio-fagent/
 ├── prompts/free-tier.md            # Compressed system prompt for small context windows
 ├── spec/choreography.schema.json   # Structural contract for choreography modules
 ├── fixtures/demo/                  # Offline lyrics, timings, choreography, expected report
+├── fixtures/examples/              # Three lint-clean golden answers with different moods
+├── fixtures/anti/                  # Three intentional failures used by the regression suite
+├── bench/                          # Five-task, three-tier authoring benchmark harness
 ├── test/                           # node:test regression coverage
 ├── templates/                      # Portable WebGL2/Three.js studio kit
 │   ├── engine.js                   # Curved OLED VS Code renderer & Graph-Editor camera

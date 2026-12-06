@@ -1,0 +1,224 @@
+{
+  "words": [
+    {
+      "word": "const",
+      "start": 0.9,
+      "end": 1.2
+    },
+    {
+      "word": "signal",
+      "start": 1.2,
+      "end": 1.55
+    },
+    {
+      "word": "static",
+      "start": 1.65,
+      "end": 1.875
+    },
+    {
+      "word": "on",
+      "start": 1.875,
+      "end": 2.1
+    },
+    {
+      "word": "the",
+      "start": 2.16,
+      "end": 2.605
+    },
+    {
+      "word": "window",
+      "start": 2.605,
+      "end": 3.05
+    },
+    {
+      "word": "if",
+      "start": 3.4,
+      "end": 3.7
+    },
+    {
+      "word": "i",
+      "start": 3.76,
+      "end": 4.03
+    },
+    {
+      "word": "rerun",
+      "start": 4.03,
+      "end": 4.3
+    },
+    {
+      "word": "every",
+      "start": 4.36,
+      "end": 4.78
+    },
+    {
+      "word": "frame",
+      "start": 4.78,
+      "end": 5.2
+    },
+    {
+      "word": "your",
+      "start": 6.2,
+      "end": 6.55
+    },
+    {
+      "word": "voice",
+      "start": 6.55,
+      "end": 6.9
+    },
+    {
+      "word": "in",
+      "start": 6.96,
+      "end": 7.2
+    },
+    {
+      "word": "low",
+      "start": 7.26,
+      "end": 7.73
+    },
+    {
+      "word": "light",
+      "start": 7.73,
+      "end": 8.2
+    },
+    {
+      "word": "while",
+      "start": 8.8,
+      "end": 9.15
+    },
+    {
+      "word": "keeps",
+      "start": 9.22,
+      "end": 9.66
+    },
+    {
+      "word": "calling",
+      "start": 9.66,
+      "end": 10.1
+    },
+    {
+      "word": "my",
+      "start": 10.16,
+      "end": 10.68
+    },
+    {
+      "word": "name",
+      "start": 10.68,
+      "end": 11.2
+    },
+    {
+      "word": "const",
+      "start": 12,
+      "end": 12.3
+    },
+    {
+      "word": "end",
+      "start": 12.3,
+      "end": 12.55
+    },
+    {
+      "word": "build",
+      "start": 12.65,
+      "end": 13.2
+    },
+    {
+      "word": "a",
+      "start": 13.26,
+      "end": 13.773
+    },
+    {
+      "word": "better",
+      "start": 13.773,
+      "end": 14.287
+    },
+    {
+      "word": "ending",
+      "start": 14.287,
+      "end": 14.8
+    },
+    {
+      "word": "return",
+      "start": 15.4,
+      "end": 15.7
+    },
+    {
+      "word": "where",
+      "start": 15.7,
+      "end": 16
+    },
+    {
+      "word": "you",
+      "start": 16,
+      "end": 16.3
+    },
+    {
+      "word": "leave",
+      "start": 16.3,
+      "end": 16.6
+    },
+    {
+      "word": "don't",
+      "start": 16.66,
+      "end": 17.28
+    },
+    {
+      "word": "leave",
+      "start": 17.28,
+      "end": 17.9
+    },
+    {
+      "word": "hold",
+      "start": 18.4,
+      "end": 18.75
+    },
+    {
+      "word": "the",
+      "start": 18.75,
+      "end": 19.1
+    },
+    {
+      "word": "flash",
+      "start": 19.16,
+      "end": 20.1
+    },
+    {
+      "word": "till",
+      "start": 20.6,
+      "end": 20.95
+    },
+    {
+      "word": "signal",
+      "start": 20.95,
+      "end": 21.3
+    },
+    {
+      "word": "clears",
+      "start": 21.36,
+      "end": 22.5
+    },
+    {
+      "word": "we",
+      "start": 23.2,
+      "end": 23.5
+    },
+    {
+      "word": "fade",
+      "start": 23.5,
+      "end": 23.8
+    },
+    {
+      "word": "in",
+      "start": 23.86,
+      "end": 24.23
+    },
+    {
+      "word": "reverse",
+      "start": 24.23,
+      "end": 24.6
+    },
+    {
+      "word": "reverse",
+      "start": 25.2,
+      "end": 25.9
+    }
+  ]
+}

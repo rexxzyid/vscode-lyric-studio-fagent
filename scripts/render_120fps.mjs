@@ -21,6 +21,11 @@ const CWD = process.cwd();
 const WIDTH = Number(process.env.WIDTH || 1080);
 const HEIGHT = Number(process.env.HEIGHT || 1920);
 const FPS = Number(process.env.FPS || 120);
+const START = Number(process.env.START || 0);
+const CHANNEL = process.env.CHANNEL || undefined;
+const HEADFUL = process.env.HEADFUL === '1';
+const FRAME_FORMAT = process.env.FRAME_FORMAT === 'jpeg' ? 'jpeg' : 'png';
+const FRAME_QUALITY = Number(process.env.FRAME_QUALITY || 0.95);
 
 const URL = process.env.STUDIO_URL || 'http://127.0.0.1:4174/?capture=1';
 const AUDIO_WAV = path.resolve(process.env.AUDIO_WAV || path.join(CWD, 'assets/edit.wav'));
@@ -40,7 +45,7 @@ const { chromium } = pwMod;
 const launchArgs = ['--enable-webgl', '--enable-gpu', '--ignore-gpu-blocklist'];
 if (process.platform === 'win32') launchArgs.push('--use-angle=d3d11');
 
-const browser = await chromium.launch({ headless: true, args: launchArgs, executablePath: process.env.CHROME || undefined });
+const browser = await chromium.launch({ headless: !HEADFUL, channel: CHANNEL, args: launchArgs, executablePath: process.env.CHROME || undefined });
 
 let encoder = null;
 let encoderExit = null;
@@ -52,8 +57,8 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
-  await page.goto(URL, { waitUntil: 'networkidle', timeout: 30000 });
-  await page.waitForFunction(() => window.webContentStudio?.ready === true, null, { timeout: 20000 });
+  await page.goto(URL, { waitUntil: 'networkidle', timeout: 60000 });
+  await page.waitForFunction(() => window.webContentStudio?.ready === true, null, { timeout: 60000 });
 
   const metaDuration = await page.evaluate(() => Number(window.webContentStudio?.meta?.duration || 36));
   const DURATION = Number(process.env.DURATION || metaDuration);
@@ -63,7 +68,8 @@ try {
 
   const ffArgs = [
     '-y', '-hide_banner', '-loglevel', 'error',
-    '-f', 'image2pipe', '-framerate', String(FPS), '-vcodec', 'png', '-i', 'pipe:0',
+    '-f', 'image2pipe', '-framerate', String(FPS), '-vcodec', FRAME_FORMAT === 'jpeg' ? 'mjpeg' : 'png', '-i', 'pipe:0',
+    ...(START > 0 ? ['-ss', String(START)] : []),
     '-i', AUDIO_WAV,
     '-map', '0:v:0', '-map', '1:a:0',
     '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv',
@@ -89,12 +95,12 @@ try {
 
   for (let frame = 0; frame < TOTAL_FRAMES; frame++) {
     if (encoderExit !== null) throw new Error('FFmpeg exited early: ' + ffErr);
-    const time = frame / FPS;
-    const b64 = await page.evaluate((t) => {
+    const time = START + frame / FPS;
+    const b64 = await page.evaluate(({ t, fmt, quality }) => {
       const diag = window.__seek(t);
       if (!diag?.finite) throw new Error('Non-finite camera/scene at t=' + t);
-      return document.getElementById('stage').toDataURL('image/png').split(',')[1];
-    }, time);
+      return document.getElementById('stage').toDataURL(`image/${fmt}`, quality).split(',')[1];
+    }, { t: time, fmt: FRAME_FORMAT, quality: FRAME_QUALITY });
     if (errors.length) throw new Error('Browser error: ' + errors[0]);
 
     const buf = Buffer.from(b64, 'base64');

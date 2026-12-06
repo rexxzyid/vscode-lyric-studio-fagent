@@ -20,3 +20,6 @@ preview/
 ref_audit/
 *.log
 .env
+
+# Benchmark run folders (generated)
+bench/runs/

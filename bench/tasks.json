@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "models": [
+    { "id": "free-a", "tier": "free", "label": "Free Tier A" },
+    { "id": "free-b", "tier": "free", "label": "Free Tier B" },
+    { "id": "paid-control", "tier": "paid", "label": "Paid Control" }
+  ],
+  "tasks": [
+    {
+      "id": "demo-36s",
+      "artist": "Fixture Demo",
+      "title": "the demo song",
+      "duration": 36,
+      "source": "fixtures/demo",
+      "note": "Baseline shape. A good answer must not clone this fixture's camera or impact times."
+    },
+    {
+      "id": "ballad-24s",
+      "artist": "Fixture Ballad",
+      "title": "quiet letters",
+      "duration": 24,
+      "source": "fixtures/examples/ballad-24s",
+      "note": "Slow ballad, warm cool palette, long held phrases."
+    },
+    {
+      "id": "dark-30s",
+      "artist": "Fixture Dark",
+      "title": "static window",
+      "duration": 30,
+      "source": "fixtures/examples/dark-30s",
+      "note": "High-contrast dark palette, fast cuts, terminal error recovery."
+    },
+    {
+      "id": "warm-34s",
+      "artist": "Fixture Warm",
+      "title": "golden hour",
+      "duration": 34,
+      "source": "fixtures/examples/warm-34s",
+      "note": "Warm cinematic palette, IntelliSense pullback, chorus climax."
+    },
+    {
+      "id": "night-28s",
+      "artist": "Bench Night",
+      "title": "neon trains",
+      "duration": 28,
+      "source": "bench/tasks/night-28s",
+      "note": "Synthetic timing sheet for benchmark use only. Author a short night-drive edit."
+    }
+  ]
+}
