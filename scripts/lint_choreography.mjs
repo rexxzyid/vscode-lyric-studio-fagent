@@ -37,8 +37,15 @@ const noNovelty = flag('--no-novelty');
 const lyricsPath = valueOf('--lyrics');
 const baselinePath = valueOf('--baseline');
 
+if (flag('--rules')) {
+  const self = fs.readFileSync(new URL(import.meta.url), 'utf8');
+  const rules = [...new Set([...self.matchAll(/add\('([A-Z0-9_]+)'/g)].map((m) => m[1]))].sort();
+  console.log(asJson ? JSON.stringify({ version: VERSION, rules }, null, 2) : rules.join('\n'));
+  process.exit(0);
+}
+
 if (!target) {
-  console.error('Usage: node scripts/lint_choreography.mjs <choreography.js> [--lyrics <file>] [--json] [--strict] [--demo] [--no-novelty] [--baseline <choreography.js>]');
+  console.error('Usage: node scripts/lint_choreography.mjs <choreography.js> [--lyrics <file>] [--json] [--strict] [--demo] [--no-novelty] [--baseline <choreography.js>] [--rules]');
   process.exit(2);
 }
 

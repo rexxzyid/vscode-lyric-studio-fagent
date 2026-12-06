@@ -132,6 +132,7 @@ fs.mkdirSync(path.join(outDir, 'preview'), { recursive: true });
 for (const file of ['engine.js', 'index.html', 'server.mjs']) {
   fs.copyFileSync(path.join(ROOT, 'templates', file), path.join(outDir, file));
 }
+fs.copyFileSync(path.join(ROOT, 'templates', 'assets', 'CascadiaCode.ttf'), path.join(outDir, 'assets', 'CascadiaCode.ttf'));
 fs.writeFileSync(path.join(outDir, 'choreography.js'), source);
 
 if (lyricsPath) {

@@ -263,7 +263,7 @@ node tiktok_prep.mjs output_120fps_fhd.mp4 output_TIKTOK_HD_60FPS.mp4
 
 ## 🛠 Scripts Reference
 
-All FFmpeg/audio/QA Node scripts require **zero extra npm dependencies**.
+Audio, scaffold, schema, lint, static QA, and demo scripts use **Node built-ins only**. `qa --capture` and `render_120fps.mjs` need the pinned Playwright package; FFmpeg is still required for encoding.
 
 | Script | Purpose |
 |---|---|
@@ -331,6 +331,7 @@ vscode-lyric-studio-fagent/
 ├── SKILL.md                        # Universal AI Agent Skill entry point
 ├── package.json                    # Pinned tooling, scripts, Node >= 20
 ├── requirements.txt                # Python lyric alignment dependencies
+├── prompts/free-tier.md            # Compressed system prompt for small context windows
 ├── spec/choreography.schema.json   # Structural contract for choreography modules
 ├── fixtures/demo/                  # Offline lyrics, timings, choreography, expected report
 ├── test/                           # node:test regression coverage

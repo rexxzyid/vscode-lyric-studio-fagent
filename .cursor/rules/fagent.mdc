@@ -1,0 +1,9 @@
+---
+description: vscode-lyric-studio-fagent operating contract
+alwaysApply: true
+---
+
+Read `AGENTS.md` first, then `SPEC.md`. Use `prompts/free-tier.md` when the context window is small.
+Author `choreography.js`; do not rewrite `engine.js` unless the task explicitly asks for renderer
+changes. Run `npm run doctor -- --json`, `npm run demo`, `npm run lint:json`, and `npm run qa --json`
+before claiming completion. Never invent lyric words or clone camera timings.

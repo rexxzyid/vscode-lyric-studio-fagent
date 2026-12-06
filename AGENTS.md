@@ -12,10 +12,12 @@ does not need to be read or edited.
 ## Read order
 
 1. `AGENTS.md` (this file)
-2. `SKILL.md` sections 1-3 only
-3. `references/production-lessons.md` when the task involves a real client revision
-4. `references/camera-choreography.md` only when changing camera grammar
-5. `templates/engine.js` only when the task explicitly changes the renderer
+2. `SPEC.md` when you need a threshold
+3. `prompts/free-tier.md` when your context window is small
+4. `SKILL.md` sections 1-3 only
+5. `references/production-lessons.md` when the task involves a real client revision
+6. `references/camera-choreography.md` only when changing camera grammar
+7. `templates/engine.js` only when the task explicitly changes the renderer
 
 If your context window is small, stop after step 2. Use `grep` for anything else.
 

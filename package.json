@@ -34,6 +34,7 @@
     "doctor": "node scripts/doctor.mjs",
     "lint": "node scripts/lint_choreography.mjs",
     "lint:json": "node scripts/lint_choreography.mjs --json",
+    "lint:rules": "node scripts/lint_choreography.mjs --rules",
     "lint:template": "node scripts/lint_choreography.mjs templates/choreography.template.js --demo --strict",
     "validate": "node scripts/validate-schema.mjs",
     "qa": "node scripts/qa.mjs",
